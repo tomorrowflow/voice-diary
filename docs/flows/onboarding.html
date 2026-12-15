@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Diary — User Flow Report</title>
+<style>
+  :root{--ink:#111;--muted:#666;--line:#ddd;--accent:#0b5fff;--ok:#0a7d33;--warn:#b45309;--bad:#b91c1c;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}
+  .meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+  .skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+  .flow{list-style:none;padding:0;margin:16px 0}
+  .flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}
+  .flow>li+li{margin-top:34px}
+  .flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}
+  .flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}
+  .step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+  .step-t{font-weight:650}
+  .step-d{color:var(--muted);font-size:14px;margin-top:6px}
+  .cta{font-size:13px;margin-top:8px}
+  .cta b{color:var(--ok)}
+  .branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+  th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.fail{color:var(--bad);font-weight:650}
+  .overflow{overflow-x:auto}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Voice Diary — User Flow Report</h1>
+<p class="meta">2026-12-15 · Onboarding as it is today: first launch → server setup → permissions primer and system prompts → Abend (Evening tab). Baseline, no fixes.</p>
+<div class="skills">
+  <span class="chip">flow-onboarding</span>
+  <span class="chip">flow-empty-states</span>
+  <span class="chip">flow-permissions</span>
+</div>
+
+<h2>Summary</h2>
+<p>A fresh install shows a Server step (URL and bearer token, <b>Set up later</b> always available), then one Permissions screen that explains microphone, speech recognition and notifications, then three iOS dialogs back to back, then the Evening tab. Nothing asks for a permission at app launch; the dialogs start when the user taps <b>Continue</b> on the primer. The flow was built in UX-6a and last touched by UX-94 (a spacing token on the Server screen); this report is DOC-16. The audit has four FAILs: three about asking for every permission in the first session, and one about landing on a "server not set up" card right after a successful setup. It also has six WARNs and 38 PASS rows. Every screen was captured from the real app on an iPhone 17 simulator (iOS 27.2), English, light and dark; server states come from the repo's stub server on <code>127.0.0.1</code>. "Screen 18" and similar in the audit are the number prefixes of the files in <code>docs/screenshots/DOC-16/</code>.</p>
+
+<h2>Flow: Onboarding (first run)</h2>
+<p class="meta">Pattern source: flow-onboarding, flow-permissions, flow-empty-states · Entry point: first launch after install; a reinstall that kept the Keychain enters at step 3</p>
+
+<h3>Steps</h3>
+<ol class="flow">
+  <li>
+    <span class="step-n">1</span><span class="step-t">Server setup</span>
+    <p class="step-d">Full-screen cover over the tabs. Title "Server", one line of intro ("Connect Voice Diary to your server over Tailscale…"), a Tailscale card with the Server URL field (prefilled <code>http://</code>), the Bearer Token field and <b>Save</b>, and a Connection card (status pill "—", "Bearer (empty)", <b>Check server</b>). No system dialog is over it. Save validates the URL format first, and any of four problems puts an Error card under the URL card: an empty field ("Enter your server URL, e.g. …"), only <code>http://</code> with no host, a scheme other than http or https, or a URL with spaces or other typos. Check server with no saved URL says "Save the server URL first, then check the server."</p>
+    <p class="cta">Primary action: <b>Save</b> → stores URL and token in Keychain and probes <code>/health</code> and a bearer-gated route</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/01-server-first-launch-light.png">first launch, light</a> · <a href="../screenshots/DOC-16/01-server-first-launch-dark.png">first launch, dark</a> · <a href="../screenshots/DOC-16/02-server-error-missing-host-light.png">URL has no host, light</a> · <a href="../screenshots/DOC-16/02-server-error-missing-host-dark.png">URL has no host, dark</a> · <a href="../screenshots/DOC-16/03-server-error-no-url-light.png">Check server with no URL, light</a> · <a href="../screenshots/DOC-16/03-server-error-no-url-dark.png">Check server with no URL, dark</a> · <a href="../screenshots/DOC-16/22-server-error-empty-url-light.png">empty URL, light</a> · <a href="../screenshots/DOC-16/22-server-error-empty-url-dark.png">empty URL, dark</a> · <a href="../screenshots/DOC-16/23-server-error-wrong-scheme-light.png">wrong scheme, light</a> · <a href="../screenshots/DOC-16/23-server-error-wrong-scheme-dark.png">wrong scheme, dark</a> · <a href="../screenshots/DOC-16/24-server-error-malformed-url-light.png">malformed URL, light</a> · <a href="../screenshots/DOC-16/24-server-error-malformed-url-dark.png">malformed URL, dark</a></p>
+    <div class="branch">If the user taps <b>Set up later</b> (secondary button, shown until the server answers) → the choice is remembered and the flow goes to step 3; the Evening tab will say the server is not set up (step 5)</div>
+  </li>
+  <li>
+    <span class="step-n">2</span><span class="step-t">Connection result</span>
+    <p class="step-d">The Connection pill shows the probe result and the bottom button changes. <b>OK</b> and <b>degraded</b> turn the button into a primary <b>Continue</b>; <b>down</b> and <b>Bearer invalid</b> keep <b>Set up later</b>. A failed probe puts an Error card under the URL card; unhealthy upstreams add a Services card with one line each on what stops working (captured with the stub's unhealthy scenario: Whisper, Ollama, Microsoft Graph, Voxtral). A fifth card, Upload queue, appears when recordings are waiting to upload; it cannot occur on a fresh install and was not captured. While a slow server answers (15 s in the capture) nothing on screen says it is checking, and the pill keeps the previous result.</p>
+    <p class="cta">Primary action: <b>Continue</b> (only when OK or degraded) → step 3, or step 5 when all permissions were already answered</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/10-server-error-unreachable-light.png">unreachable server, light</a> · <a href="../screenshots/DOC-16/10-server-error-unreachable-dark.png">unreachable server, dark</a> · <a href="../screenshots/DOC-16/11-server-error-bearer-invalid-light.png">bearer invalid, light</a> · <a href="../screenshots/DOC-16/11-server-error-bearer-invalid-dark.png">bearer invalid, dark</a> · <a href="../screenshots/DOC-16/12-server-checking-light.png">checking a slow server, light</a> · <a href="../screenshots/DOC-16/12-server-checking-dark.png">checking a slow server, dark</a> · <a href="../screenshots/DOC-16/13-server-connected-light.png">connected, light</a> · <a href="../screenshots/DOC-16/13-server-connected-dark.png">connected, dark</a> · <a href="../screenshots/DOC-16/14-server-upstreams-down-light.png">server reports down, light</a> · <a href="../screenshots/DOC-16/14-server-upstreams-down-dark.png">server reports down, dark</a> · <a href="../screenshots/DOC-16/15-server-services-card-light.png">Services card, light</a> · <a href="../screenshots/DOC-16/15-server-services-card-dark.png">Services card, dark</a> · <a href="../screenshots/DOC-16/16-server-degraded-light.png">degraded with Continue, light</a> · <a href="../screenshots/DOC-16/16-server-degraded-dark.png">degraded with Continue, dark</a></p>
+    <div class="branch">If the token is rejected (401) → the Error card says the token does not match and to paste it again and tap Save; the user stays on this step</div>
+  </li>
+  <li>
+    <span class="step-n">3</span><span class="step-t">Permissions primer</span>
+    <p class="step-d">Title "Permissions", one intro line ("Voice Diary asks for these next. You can change them later in iOS Settings.") and three cards: Microphone, Speech recognition, Notifications, each with what it is for and what stops working without it. One button, <b>Continue</b>. There is no "Not now". No system dialog is over it yet.</p>
+    <p class="cta">Primary action: <b>Continue</b> → the iOS dialogs for every permission still undecided</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/04-permissions-primer-light.png">primer, light</a> · <a href="../screenshots/DOC-16/04-permissions-primer-dark.png">primer, dark</a> · <a href="../screenshots/DOC-16/21-reinstall-permissions-only-light.png">reinstall with Keychain kept, light</a> · <a href="../screenshots/DOC-16/21-reinstall-permissions-only-dark.png">reinstall with Keychain kept, dark</a></p>
+    <div class="branch">If the system has already answered all three permissions → this step is skipped. If a server is already in Keychain (reinstall) → the primer is the only step, with no Server screen before it</div>
+  </li>
+  <li>
+    <span class="step-n">4</span><span class="step-t">System dialogs</span>
+    <p class="step-d">The Continue button turns into a spinner and iOS shows the dialogs one after another: microphone, speech recognition, notifications. Each stays until answered. The flow moves on whatever the answers are. On the primer, iOS may also raise "Save Password?" because of the token field; it covers the primer until "Not Now" is tapped.</p>
+    <p class="cta">Primary action: <b>Allow</b> / <b>Don't Allow</b> (iOS) → next dialog, then step 5</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/05-prompt-microphone-light.png">microphone, light</a> · <a href="../screenshots/DOC-16/05-prompt-microphone-dark.png">microphone, dark</a> · <a href="../screenshots/DOC-16/06-prompt-speech-light.png">speech recognition, light</a> · <a href="../screenshots/DOC-16/06-prompt-speech-dark.png">speech recognition, dark</a> · <a href="../screenshots/DOC-16/07-prompt-notifications-light.png">notifications, light</a> · <a href="../screenshots/DOC-16/07-prompt-notifications-dark.png">notifications, dark</a> · <a href="../screenshots/DOC-16/17-save-password-sheet-light.png">Save Password sheet, light</a> · <a href="../screenshots/DOC-16/17-save-password-sheet-dark.png">Save Password sheet, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">5</span><span class="step-t">Abend (Evening tab)</span>
+    <p class="step-d">The cover closes on the Evening tab: "Ready for the evening reflection?", a day navigator, a Day overview and the floating <b>Start session</b> button. What the Day overview shows depends on the server. After <b>Set up later</b> it is an error card, "Server noch nicht eingerichtet" with <b>Open settings</b>. After a successful setup it shows the same card on arrival, because the tab loaded behind the cover before the server was saved. It reads the server again when the app is relaunched or the tab is entered again (seen on relaunch, and on returning to the tab in another run); then it lists the day's events and the button reads "Start session (2 events)". With a saved server that does not answer, the card is "Server nicht erreichbar" (Technical details, Reload day overview); with a rejected token it is "Anmeldung am Server abgelehnt". Later launches open here with no onboarding.</p>
+    <p class="cta">Primary action: <b>Start session</b> → the evening walkthrough (outside this flow)</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/08-evening-no-server-light.png">after Set up later, light</a> · <a href="../screenshots/DOC-16/08-evening-no-server-dark.png">after Set up later, dark</a> · <a href="../screenshots/DOC-16/18-evening-after-setup-stale-light.png">right after a connected setup, light</a> · <a href="../screenshots/DOC-16/18-evening-after-setup-stale-dark.png">right after a connected setup, dark</a> · <a href="../screenshots/DOC-16/19-evening-relaunch-light.png">after relaunch, light</a> · <a href="../screenshots/DOC-16/19-evening-relaunch-dark.png">after relaunch, dark</a> · <a href="../screenshots/DOC-16/25-evening-server-unreachable-light.png">server unreachable, light</a> · <a href="../screenshots/DOC-16/25-evening-server-unreachable-dark.png">server unreachable, dark</a> · <a href="../screenshots/DOC-16/26-evening-token-rejected-light.png">token rejected, light</a> · <a href="../screenshots/DOC-16/26-evening-token-rejected-dark.png">token rejected, dark</a></p>
+    <div class="branch">If the day has no accepted events → the Day overview reads "No accepted events." with no action (from code; not captured, the stub always returns two events)</div>
+  </li>
+  <li>
+    <span class="step-n">6</span><span class="step-t">Recovery: More → Permissions</span>
+    <p class="step-d">The only place to look at an answer again. Cards for microphone and speech recognition with a status pill (Allowed, Denied, Not requested yet, and Restricted for speech) and a button: Already granted, Change in iOS Settings when denied, Request access when not yet asked. Only Allowed and Denied were captured; the others are from code, since after onboarding every permission has been asked. Notifications have no card here, so a denied notification permission is not shown on this screen.</p>
+    <p class="cta">Primary action: <b>Change in iOS Settings</b> → the app's page in iOS Settings</p>
+    <p class="cta">Screenshots: <a href="../screenshots/DOC-16/09-more-permissions-light.png">all allowed, light</a> · <a href="../screenshots/DOC-16/09-more-permissions-dark.png">all allowed, dark</a> · <a href="../screenshots/DOC-16/20-more-permissions-denied-light.png">speech denied, light</a> · <a href="../screenshots/DOC-16/20-more-permissions-denied-dark.png">speech denied, dark</a></p>
+  </li>
+</ol>
+
+<h3>Screen inventory</h3>
+<div class="overflow"><table>
+  <tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States (empty/loading/error)</th></tr>
+  <tr><td>Server (first run)</td><td>Save the Tailscale server URL and bearer token and check them</td><td>Save, then Continue (or Set up later)</td><td>Empty: first launch with "http://", empty token, pill "—". Loading: none shown while a check runs, the pill keeps the last result. Error: empty URL, URL has no host, wrong scheme, malformed URL, no URL when checking, unreachable server (raw system error text), token rejected (401), server reports down, Services card for unhealthy upstreams, degraded with Continue.</td></tr>
+  <tr><td>Permissions primer</td><td>Explain three permissions before iOS asks</td><td>Continue</td><td>Empty: n/a. Loading: spinner on Continue while the dialogs run. Error: none; no answer blocks the flow.</td></tr>
+  <tr><td>iOS dialogs (microphone, speech recognition, notifications)</td><td>Get the system answer</td><td>Allow</td><td>Denied answers are accepted silently; nothing is shown on the primer afterwards.</td></tr>
+  <tr><td>Save Password sheet (iOS)</td><td>Offer to store the token</td><td>Not Now</td><td>Appears over the primer, not part of the app's own UI.</td></tr>
+  <tr><td>Evening tab</td><td>First screen after onboarding; start the evening reflection</td><td>Start session</td><td>Empty: "No accepted events." (not captured). Loading: day overview and "Preparing speech model…" on the button (not reached, the simulator build showed "Start session" at once). Error: "Server noch nicht eingerichtet" with Open settings (also shown on arrival after a connected setup); "Server nicht erreichbar" and "Anmeldung am Server abgelehnt", each with Technical details and Reload day overview.</td></tr>
+  <tr><td>More → Permissions</td><td>Show and change the microphone and speech answers</td><td>Change in iOS Settings (when denied)</td><td>Allowed, Denied (captured); Not requested yet, Restricted (from code). No notifications row.</td></tr>
+</table></div>
+
+<h3>Anti-pattern audit</h3>
+<div class="overflow"><table>
+  <tr><th>Check (from skill)</th><th>Verdict</th><th>Note</th></tr>
+  <tr><td>flow-onboarding: "Permission dialogs on first launch"</td><td class="fail">FAIL</td><td>PermissionPrimingView: one Continue fires microphone, speech recognition and notification dialogs in the first session, before any value (screens 05–07). Not at app launch, and primed, but speech ("tapping still works") and notifications ("Recording works without it") are not needed yet. SPEC §14 describes this as the intended design, but SPEC is not an ADR, DESIGN.md or a platform rule, so it does not turn the FAIL into N/A. Kept as a FAIL; fixing it is out of scope for this baseline.</td></tr>
+  <tr><td>flow-onboarding: "Landing on an empty workspace"</td><td class="fail">FAIL</td><td>Closest row, not an exact fit: the Evening tab is not empty but stale. After a connected setup, even though the Server screen just said OK, it opens on "Server noch nicht eingerichtet" (screen 18) and shows the day's events only once it reloads (relaunch, screen 19). The user lands on a "not set up" message right after setting up. After Set up later the same card is true and has an Open settings button (screen 08). Fix is out of scope.</td></tr>
+  <tr><td>flow-onboarding: "Mandatory video or unskippable steps"</td><td class="warn">WARN</td><td>The primer has no skip. Kept: no answer blocks the flow, and Server has Set up later.</td></tr>
+  <tr><td>flow-onboarding: "3–5 swipeable feature-tour slides before use"</td><td class="pass">PASS</td><td>No tour; two steps, both needed before first capture.</td></tr>
+  <tr><td>flow-onboarding: "Long signup form (name, company, phone, role)"</td><td class="pass">PASS</td><td>No account. Two fields: server URL and bearer token.</td></tr>
+  <tr><td>flow-onboarding: "Modal tour with 6+ tooltips on first load"</td><td class="pass">PASS</td><td>No tooltips or tour.</td></tr>
+  <tr><td>flow-onboarding: "Quiz whose answers change nothing"</td><td class="pass">PASS</td><td>No quiz.</td></tr>
+  <tr><td>flow-onboarding: "Checklist with 10+ items"</td><td class="pass">PASS</td><td>No checklist.</td></tr>
+  <tr><td>flow-onboarding: "Celebrating account creation as "done""</td><td class="pass">PASS</td><td>No celebration; a connected server just enables Continue.</td></tr>
+  <tr><td>flow-onboarding: "Onboarding restarts on reinstall/second device"</td><td class="warn">WARN</td><td>A reinstall that kept the Keychain skips Server and shows only the primer (screen 21), but the onboarding state is in UserDefaults and Keychain on the device, not on the server, and a second device starts from scratch. Kept: single-user tool, and iOS resets the permission answers on reinstall anyway.</td></tr>
+  <tr><td>flow-onboarding: ""How did you hear about us?" as question 1"</td><td class="pass">PASS</td><td>No such question.</td></tr>
+  <tr><td>flow-onboarding: "Invite-teammates before the inviter used the product"</td><td class="pass">PASS</td><td>Single-user app; no invite.</td></tr>
+  <tr><td>flow-onboarding: "Hints that reappear every session"</td><td class="pass">PASS</td><td>No hints.</td></tr>
+  <tr><td>flow-onboarding: "Full-screen confetti/celebration on trivial steps"</td><td class="pass">PASS</td><td>None.</td></tr>
+  <tr><td>flow-onboarding: "Quiz answers ignored by the product"</td><td class="pass">PASS</td><td>No quiz.</td></tr>
+  <tr><td>flow-onboarding: "Onboarding built as a separate mini-app"</td><td class="pass">PASS</td><td>The Server step is the production screen (More → Server), not a copy.</td></tr>
+  <tr><td>flow-permissions: "OS permission dialog on first launch"</td><td class="fail">FAIL</td><td>Same cause as the first row: every OS dialog is asked in onboarding, none at the moment of use. SPEC §14 describes it as intended but is not a higher source under FLOW-REPORTS.md. Fix is out of scope.</td></tr>
+  <tr><td>flow-permissions: "Stacking two OS dialogs back-to-back"</td><td class="fail">FAIL</td><td>Permissions.requestUndecided shows microphone, speech recognition and notifications in one run after a single tap (screens 05–07). Fix is out of scope.</td></tr>
+  <tr><td>flow-permissions: "Soft-prompt refusal labeled "No" / "Don't allow""</td><td class="warn">WARN</td><td>The primer has no refusal button; the only way to decline is iOS "Don't Allow", which is permanent. Kept as the baseline.</td></tr>
+  <tr><td>flow-permissions: "Denial → silently broken feature"</td><td class="warn">WARN</td><td>Speech denied: More → Permissions shows Denied and a Settings button (screen 20); whether the walkthrough says the wake word is off was not checked. Notifications denied: More → Permissions has no row, status or Settings link for it.</td></tr>
+  <tr><td>flow-permissions: "Firing the OS dialog with no priming (push, location)"</td><td class="pass">PASS</td><td>The primer comes first and the dialogs start only on its Continue (screen 04).</td></tr>
+  <tr><td>flow-permissions: "Re-priming every session after "Not now""</td><td class="pass">PASS</td><td>The primer has no "Not now" and is shown once (done flag in UserDefaults).</td></tr>
+  <tr><td>flow-permissions: ""Enable notifications to continue" wall"</td><td class="pass">PASS</td><td>No answer blocks Continue or the app.</td></tr>
+  <tr><td>flow-permissions: "Promo pushes through the transactional channel"</td><td class="pass">PASS</td><td>The only notification is "a recording has been saved".</td></tr>
+  <tr><td>flow-permissions: ""We miss you 😢" content-free win-backs"</td><td class="pass">PASS</td><td>No re-engagement messages.</td></tr>
+  <tr><td>flow-permissions: "One master notification toggle"</td><td class="pass">PASS</td><td>One notification type, so no categories to split.</td></tr>
+  <tr><td>flow-permissions: "Ignoring quiet hours / timezones"</td><td class="pass">PASS</td><td>A local note after a capture, not a scheduled push.</td></tr>
+  <tr><td>flow-permissions: "Requesting "Always" location upfront"</td><td class="pass">PASS</td><td>The app asks for no location.</td></tr>
+  <tr><td>flow-permissions: "Badge that never clears"</td><td class="pass">PASS</td><td>No badges are set by this flow.</td></tr>
+  <tr><td>flow-permissions: "Measuring dialog-grant rate as success"</td><td class="pass">PASS</td><td>No telemetry (CLAUDE.md non-negotiable).</td></tr>
+  <tr><td>flow-permissions: "Same push to all timezones at HQ time"</td><td class="pass">PASS</td><td>No scheduled pushes.</td></tr>
+  <tr><td>flow-empty-states: ""No data" with no action"</td><td class="warn">WARN</td><td>Evening day overview "No accepted events." is plain text with no action (WalkthroughView.swift, from code). Not captured: the stub has no empty-calendar scenario. Kept: Start session is on the same screen.</td></tr>
+  <tr><td>flow-empty-states: "Same visual for true-empty and failed-fetch"</td><td class="pass">PASS</td><td>Evening's error card ("Server noch nicht eingerichtet", with Open settings) looks different from the plain "No accepted events." text.</td></tr>
+  <tr><td>flow-empty-states: "Blank white screen while loading"</td><td class="warn">WARN</td><td>No screen was blank, but the Server check on Save and Check server shows no indicator at all while it runs (a slow server took 15 s, screen 12), and the pill keeps the previous result, so a stale "Bearer invalid" stayed on screen. The fix column asks for an indicator per the threshold table. Kept as the baseline.</td></tr>
+  <tr><td>flow-empty-states: "Spinner for a full content page"</td><td class="pass">PASS</td><td>The spinners are small and local: inside the primer's Continue button, and beside "Day overview" while the day loads (from code; not captured).</td></tr>
+  <tr><td>flow-empty-states: "Skeleton geometry ≠ final layout (content jumps)"</td><td class="pass">PASS</td><td>No skeletons.</td></tr>
+  <tr><td>flow-empty-states: "Indicator flashes on an 80ms load"</td><td class="pass">PASS</td><td>Not seen; the one indicator waits on the user's answer to a dialog.</td></tr>
+  <tr><td>flow-empty-states: "Full-screen blocking spinner for one widget"</td><td class="pass">PASS</td><td>None.</td></tr>
+  <tr><td>flow-empty-states: "First-use empty that only describes the feature"</td><td class="pass">PASS</td><td>Evening leads with the Start session button.</td></tr>
+  <tr><td>flow-empty-states: "Beginner onboarding copy on a filtered no-results view"</td><td class="pass">PASS</td><td>No search or filter in the journey.</td></tr>
+  <tr><td>flow-empty-states: "Optimistic update reverting silently"</td><td class="pass">PASS</td><td>No optimistic updates.</td></tr>
+  <tr><td>flow-empty-states: "Optimistic UI on payments/destructive actions"</td><td class="pass">PASS</td><td>None.</td></tr>
+  <tr><td>flow-empty-states: "Infinite indeterminate spinner on long jobs"</td><td class="pass">PASS</td><td>The primer spinner lasts only until the user answers the three dialogs.</td></tr>
+  <tr><td>flow-empty-states: "Shimmer ignoring reduced-motion"</td><td class="pass">PASS</td><td>No shimmer.</td></tr>
+  <tr><td>flow-empty-states: "Refresh that blanks existing content"</td><td class="pass">PASS</td><td>Save and Check server keep the cards on screen.</td></tr>
+  <tr><td>flow-empty-states: "Per-element desynchronized shimmer"</td><td class="pass">PASS</td><td>No shimmer.</td></tr>
+  <tr><td>flow-empty-states: "One `items.length === 0` branch for all four states"</td><td class="pass">PASS</td><td>The day overview has separate branches for loading, error and "No accepted events." (WalkthroughView.swift).</td></tr>
+  <tr><td>flow-empty-states: "Empty state hidden behind the fold on mobile"</td><td class="pass">PASS</td><td>Evening's states are in the first screen (screens 08, 18, 19).</td></tr>
+</table></div>
+
+<h2>Open questions & parked items</h2>
+<ul>
+  <li><b>Question for the product owner:</b> SPEC §14 describes asking for all three permissions on the primer as intended. Is that staying? The three permission FAILs follow from it; this report does not change it.</li>
+  <li><b>Seen in the app, no matching anti-pattern row:</b> an unreachable server puts a raw <code>NSURLErrorDomain Code=-1004 …</code> dump in the Error card (screen 10); "server reports down" is the whole message when the server says down (screen 14); a slow check shows nothing and the pill keeps the stale "Bearer invalid" (screen 12); the Evening error cards ("Server noch nicht eingerichtet", "Server nicht erreichbar", "Anmeldung am Server abgelehnt") and their hints are German in the English UI (screens 08, 18, 25, 26); the error card and the Connection row sit partly behind the bottom button on the first screen (screens 02, 10).</li>
+  <li><b>Copy that disagrees with itself:</b> the iOS speech dialog says speech data "will be sent to Apple" and the app's own line under it says "Nothing is sent to Apple" (screen 06).</li>
+  <li><b>DESIGN.md:</b> the permission explanations are set in <code>text-subdued</code>, which DESIGN.md says is never for anything the user has to read precisely.</li>
+  <li><b>Not reached:</b> German UI; the Server screen's Upload queue card (needs a seeded queue); the "Not requested yet" and "Restricted" pills on More → Permissions; the Evening "Technical details" disclosure opened; "Preparing speech model…" and "Speech model error" on the Evening button (the simulator build was ready at once); "No accepted events."; the keyboard over the Server fields; the two flow-permissions rows "Notification deep-links to the app home screen" and "Preference changes applied client-side only" (no notification is delivered in this journey); a real server over Tailscale. The server states in steps 1–2 come from <code>features/verify-ios/stub_server.py</code>, and the two event names on Evening are the stub's.</li>
+</ul>
+
+<footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns proven by shipped products, audited against each skill's anti-pattern list.</footer>
+
+</body>
+</html>
