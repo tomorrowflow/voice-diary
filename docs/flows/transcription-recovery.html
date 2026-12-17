@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Diary — User Flow Report</title>
+<style>
+  :root{--ink:#111;--muted:#666;--line:#ddd;--accent:#0b5fff;--ok:#0a7d33;--warn:#b45309;--bad:#b91c1c;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}
+  .meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+  .skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+  .flow{list-style:none;padding:0;margin:16px 0}
+  .flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}
+  .flow>li+li{margin-top:34px}
+  .flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}
+  .flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}
+  .step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+  .step-t{font-weight:650}
+  .step-d{color:var(--muted);font-size:14px;margin-top:6px}
+  .cta{font-size:13px;margin-top:8px}
+  .cta b{color:var(--ok)}
+  .branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+  th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.fail{color:var(--bad);font-weight:650}
+  .overflow{overflow-x:auto}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Voice Diary — User Flow Report</h1>
+<p class="meta">2026-12-17 · Baseline of the transcription-recovery journey as the app does it today (History → session → failed segment → retry → outcome)</p>
+<div class="skills">
+  <span class="chip">flow-empty-states</span>
+  <span class="chip">flow-errors</span>
+</div>
+
+<h2>Summary</h2>
+<p>This documents the journey exactly as it runs today; nothing was fixed. FTR-05 last changed the flow (the Verlauf recovery action); the later UX cards only restyled the rows. A user finds a failed segment by opening a session in History, taps <b>Retry transcription</b> (German: <b>Erneut transkribieren</b>), and watches the row go to <b>Transcribing…</b> and then to <b>Processing</b>, <b>Processed</b> or back to <b>Failed</b>. The audit found five FAIL and five WARN items, mostly about what the screen says when it does not know the status (an "Unknown" pill for loading, a missing session and a failed read) and about an attempt that fails again without saying so.</p>
+
+<h2>Flow: Transcription recovery</h2>
+<p class="meta">Pattern source: flow-empty-states, flow-errors · Entry point: History tab (Verlauf), opened from the tab bar. All screenshots are the real app on an iPhone 17 simulator (iOS 27.2), English, light appearance, driven against <code>features/verify-ios/stub_server.py</code> with the retained-audio fixture session; the transcript text under each segment is the fixture's, not a real transcription.</p>
+
+<h3>Steps</h3>
+<ol class="flow">
+  <li>
+    <span class="step-n">1</span><span class="step-t">History list</span>
+    <p class="step-d">Sessions grouped by day, newest first; each row shows the session title and its date. Nothing on the row says a segment failed, so the user cannot tell from the list which session needs attention. The list is read from the phone's disk each time the tab appears, so it has no loading state.</p>
+    <p class="cta">Primary action: <b>Tap a session row</b> → session detail (step 2)</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.05/01-verlauf-empty-light.png">Empty list</a> · <a href="../screenshots/VD-1.05/02-verlauf-list-light.png">List with one session</a></p>
+    <div class="branch">If there are no sessions → the empty state: an icon, "No sessions yet" and "Walkthrough and note recordings show up here." It has no button; the journey ends here.</div>
+  </li>
+  <li>
+    <span class="step-n">2</span><span class="step-t">Session detail opens and reads the status</span>
+    <p class="step-d">The screen (headed "Evening" for a walkthrough session) shows the hero card, the Events / Segments / Size tiles and a SECTIONS list with one row per segment. There is no back button: the navigation bar is hidden and the header has none. On appearing, and whenever the app returns to the foreground, it reads the session status and <code>/health</code> from the server. Until the status answers, every segment shows a grey "Unknown" pill; the same pill stays if the read fails or the server no longer knows the session. The failed row's explanation and button sit below the fold, partly behind the floating Share audio button.</p>
+    <p class="cta">Primary action: <b>Scroll to the failed segment</b> → step 3</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.05/03-detail-top-light.png">Detail, top of the screen</a> · <a href="../screenshots/VD-1.05/12-detail-status-loading-light.png">Status read in flight (20 s stub delay)</a> · <a href="../screenshots/VD-1.05/11-status-unreachable-unknown-light.png">Status read failed (503)</a></p>
+    <div class="branch">If the status read fails → both segments keep the "Unknown" pill, with no message, no retry and no recovery button. The screen reads the status again only when it reappears or the app returns to the foreground.</div>
+  </li>
+  <li>
+    <span class="step-n">3</span><span class="step-t">Failed segment offers the retry</span>
+    <p class="step-d">A segment the server marked <code>failed</code> and <code>recoverable</code> shows a red "Failed" pill, the line "Transcription failed. The recording is safely stored on the server.", the latest reason from the failure catalogue (here "Transcription is taking too long") and a full-width <b>Retry transcription</b> button. Only a tap starts an attempt (ADR 0005); opening the screen, returning to the foreground or Whisper coming back never does.</p>
+    <p class="cta">Primary action: <b>Retry transcription</b> → the attempt is sent and the row switches to step 4</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.05/04-failed-segment-retry-light.png">Failed segment with retry</a> · <a href="../screenshots/VD-1.05/08-retry-disabled-whisper-down-light.png">Button disabled, Whisper down</a> · <a href="../screenshots/VD-1.05/09-retry-disabled-sibling-light.png">Button disabled, another segment transcribing</a> · <a href="../screenshots/VD-1.05/10-audio-gone-light.png">Recording gone from the server</a> · <a href="../screenshots/VD-1.05/13-failed-no-action-older-server-light.png">Failed, server too old to offer a retry</a></p>
+    <div class="branch">If <code>/health</code> does not say Whisper is ok → the button stays but is dimmed, with "Whisper isn't reachable right now." underneath. If another segment of the session is transcribing → dimmed, with "Another recording of this session is being transcribed."</div>
+    <div class="branch">If the server says the recording is gone (<code>recoverable: false</code>) → "The recording is no longer on the server." and no button. If the server sends no <code>recoverable</code> flag (older server) → the failed row shows no button, with no hint why, and an explanation only if the segment has a failure code ("Fixture standup" does, "Free reflection" does not; screenshot 13).</div>
+  </li>
+  <li>
+    <span class="step-n">4</span><span class="step-t">Attempt in flight</span>
+    <p class="step-d">At the tap the button disappears and the pill becomes a blue "Transcribing…" with "The recording is being transcribed again." beneath the transcript. There is no progress bar, estimate or cancel. While a segment is transcribing, the screen reads the status every 3 seconds and shows nothing about those reads. The server finishes the attempt even if the user leaves; the screen follows it again when the user comes back.</p>
+    <p class="cta">Primary action: <b>None</b> (wait, or leave the screen and return later) → the status read decides step 5</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.05/05-transcribing-in-flight-light.png">Transcribing…</a></p>
+  </li>
+  <li>
+    <span class="step-n">5</span><span class="step-t">Outcome: pending, recovered or still failed</span>
+    <p class="step-d">When no segment is transcribing any more the row settles into one of three states, with no message about the attempt itself. <b>Pending:</b> the transcript was saved but analysis is not done, so the pill reads "Processing" (amber) and, where the server gives a code, an amber explanation plus "Analysis is delayed; your texts are saved." <b>Recovered:</b> the pill reads "Processed" (green) and the recovery text and button are gone. <b>Still failed:</b> the row returns to the step 3 view with the newest reason, and the button is offered again; the screen looks the same as before the tap. After an attempt ends the screen re-reads <code>/health</code>, so the button follows what Whisper is now.</p>
+    <p class="cta">Primary action: <b>Retry transcription</b> again (only in the still-failed case) → step 4</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.05/07-pending-analysis-light.png">Pending (Processing)</a> · <a href="../screenshots/VD-1.05/06-still-failed-light.png">Still failed</a></p>
+    <div class="branch">Screenshot 07 comes from the stub's separate <code>pending</code> status, not from a retry of the failed segment: both segments read <code>pending_analysis</code> and only the first has a failure code. It shows how a pending row looks, which is the state ADR 0007 gives a recovered segment whose analysis is not done.</div>
+    <div class="branch">Recovered was not captured as its own screenshot: the stub has no scenario that turns the retried segment into <code>processed</code>. It is drawn by the same code path as the "Processed" row of "Fixture standup" visible in screenshots 03, 04 and 08.</div>
+  </li>
+</ol>
+
+<h3>Screen inventory</h3>
+<div class="overflow"><table>
+  <tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States (empty/loading/error)</th></tr>
+  <tr><td>History list</td><td>Find a session</td><td>Tap a session row</td><td>Empty: "No sessions yet", no action (<a href="../screenshots/VD-1.05/01-verlauf-empty-light.png">01</a>). Loading: none, read from disk. Error: only a failed delete shows a red "Delete failed: …" caption (not captured)</td></tr>
+  <tr><td>Session detail (top)</td><td>Show the session and its segments</td><td>Scroll to a segment</td><td>Empty: n/a. Loading: grey "Unknown" pill on every segment until the status answers (<a href="../screenshots/VD-1.05/12-detail-status-loading-light.png">12</a>). Error: the same "Unknown" pill (<a href="../screenshots/VD-1.05/11-status-unreachable-unknown-light.png">11</a>)</td></tr>
+  <tr><td>Failed segment row</td><td>Explain the failure and offer one attempt</td><td>Retry transcription</td><td>Enabled (<a href="../screenshots/VD-1.05/04-failed-segment-retry-light.png">04</a>); disabled for Whisper down (<a href="../screenshots/VD-1.05/08-retry-disabled-whisper-down-light.png">08</a>) or a sibling attempt (<a href="../screenshots/VD-1.05/09-retry-disabled-sibling-light.png">09</a>); no button, recording gone (<a href="../screenshots/VD-1.05/10-audio-gone-light.png">10</a>); no button, older server (<a href="../screenshots/VD-1.05/13-failed-no-action-older-server-light.png">13</a>). Refusals after the tap (<code>session_busy</code>, <code>whisper_unavailable</code>) show a note in the same spot; not captured, the stub accepts every retry</td></tr>
+  <tr><td>Transcribing row</td><td>Show an attempt that is running</td><td>None</td><td>Loading: "Transcribing…" pill and one line of text, no progress (<a href="../screenshots/VD-1.05/05-transcribing-in-flight-light.png">05</a>). Error: none shown while it runs; a failed status read is logged only</td></tr>
+  <tr><td>Outcome row</td><td>Show the result of the attempt</td><td>Retry transcription (still failed only)</td><td>Pending (<a href="../screenshots/VD-1.05/07-pending-analysis-light.png">07</a>); recovered (Processed row, not captured on its own); still failed (<a href="../screenshots/VD-1.05/06-still-failed-light.png">06</a>)</td></tr>
+</table></div>
+
+<h3>Anti-pattern audit</h3>
+<p class="meta">Baseline audit of the app as it is today. Every FAIL stays open on purpose: this card documents the flow and fixes nothing. Line numbers are in the source at the commit this report was written against.</p>
+<div class="overflow"><table>
+  <tr><th>Check (from skill)</th><th>Verdict</th><th>Note</th></tr>
+  <tr><td>flow-empty-states · Same visual for true-empty and failed-fetch</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:807: a segment whose status is still loading, whose read failed (503) or whose session the server no longer knows gets the same grey "Unknown" pill (screenshots 11, 12; the missing-session case is read from the code, not captured). ADR 0007 only covers "Unknown" as the fallback for a status the app does not recognise.</td></tr>
+  <tr><td>flow-empty-states · Blank white screen while loading</td><td class="pass">PASS</td><td>The detail screen draws all its local content at once; only the status pills wait.</td></tr>
+  <tr><td>flow-empty-states · Spinner for a full content page</td><td class="pass">PASS</td><td>No spinner on either screen.</td></tr>
+  <tr><td>flow-empty-states · Skeleton geometry ≠ final layout (content jumps)</td><td class="warn">WARN</td><td>There is no skeleton. When the status lands, rows grow and everything below moves: between screenshots 12 and 04 the "Free reflection" row gains an explanation and a button, and between 12 and 13 (older-server scenario) "Fixture standup" gains an explanation line.</td></tr>
+  <tr><td>flow-empty-states · Indicator flashes on an 80ms load</td><td class="warn">WARN</td><td>The "Unknown" pill shows on every open until the status answers, with no show-delay. On a fast link it is a brief flash of a wrong label. Measured only with the 20 s stub delay.</td></tr>
+  <tr><td>flow-empty-states · Full-screen blocking spinner for one widget</td><td class="pass">PASS</td><td>Loading is per row; the rest of the screen stays on screen and scrollable (screenshot 12).</td></tr>
+  <tr><td>flow-empty-states · "No data" with no action</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:115: "No sessions yet" has no button or link. The Evening and Recording tabs are one tap away in the tab bar, but the empty state does not name either.</td></tr>
+  <tr><td>flow-empty-states · First-use empty that only describes the feature</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:124: the copy only says where recordings show up; it does not lead with a way to make the first one.</td></tr>
+  <tr><td>flow-empty-states · Beginner onboarding copy on a filtered no-results view</td><td class="pass">PASS</td><td>History has no search or filter.</td></tr>
+  <tr><td>flow-empty-states · Optimistic update reverting silently</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/SegmentRecoveryPresentation.swift:48: the row shows "Transcribing…" at the tap, before the server confirms. If the attempt then fails again the row goes back to the exact pre-tap view with no "failed again" message (the failed row in screenshots 04 and 06 is identical; only the scroll position differs). Refusals for a missing session or segment revert with no note either (line 113).</td></tr>
+  <tr><td>flow-empty-states · Optimistic UI on payments/destructive actions</td><td class="pass">PASS</td><td>Retrying a transcription is not destructive and leaves the audio and any transcript untouched (ADR 0005).</td></tr>
+  <tr><td>flow-empty-states · Infinite indeterminate spinner on long jobs</td><td class="warn">WARN</td><td>An attempt can run longer than 10 s with only a static "Transcribing…" pill: no progress, estimate or cancel. Kept as a judgment call because the server finishes the attempt without the app (ADR 0005, 0007), so the user is never held on the screen.</td></tr>
+  <tr><td>flow-empty-states · Shimmer ignoring reduced-motion</td><td class="pass">PASS</td><td>No shimmer anywhere in the flow.</td></tr>
+  <tr><td>flow-empty-states · Refresh that blanks existing content</td><td class="pass">PASS</td><td>Status re-reads and pull-to-refresh on the list keep the current rows until the new data arrives.</td></tr>
+  <tr><td>flow-empty-states · Per-element desynchronized shimmer</td><td class="pass">PASS</td><td>No shimmer anywhere in the flow.</td></tr>
+  <tr><td>flow-empty-states · One `items.length === 0` branch for all four states</td><td class="warn">WARN</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:26: one <code>items.isEmpty</code> branch serves first use and "deleted everything"; there is no has-ever-had-data flag. The copy is neutral enough to read fine in both cases.</td></tr>
+  <tr><td>flow-empty-states · Empty state hidden behind the fold on mobile</td><td class="pass">PASS</td><td>The History empty state is centred in the visible area (screenshot 01).</td></tr>
+  <tr><td>flow-errors · "Something went wrong" with no action</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:807: when the status read fails the screen says nothing but "Unknown", offers no retry and hides the recovery button (screenshot 11). The failure is only logged (TranscriptionRecoveryRunner.swift:260).</td></tr>
+  <tr><td>flow-errors · Blocking error shown only in a 5s toast</td><td class="pass">PASS</td><td>No toasts anywhere in the flow.</td></tr>
+  <tr><td>flow-errors · Confirm dialog on every delete</td><td class="pass">PASS</td><td>Deleting a session or segment asks once, and the audio cannot be recovered, so a confirm is justified. Delete is outside the recovery journey.</td></tr>
+  <tr><td>flow-errors · "Are you sure?" with no object or consequence</td><td class="pass">PASS</td><td>The delete dialog says what is lost: "Audio and transcript are removed from this phone. This cannot be undone."</td></tr>
+  <tr><td>flow-errors · Form cleared on server error</td><td class="pass">PASS</td><td>No form in the flow.</td></tr>
+  <tr><td>flow-errors · Silent auto-retry forever</td><td class="warn">WARN</td><td>ios/Sources/Backend/TranscriptionRecoveryRunner.swift:278: while a segment is transcribing the status is read every 3 s (interval at line 52) with no cap, and a failed read (swallowed at line 260) leaves the "Transcribing…" pill in place with no stale marker. Kept as a judgment call: these are reads, never repeated requests, and only a tap sends an attempt (ADR 0005).</td></tr>
+  <tr><td>flow-errors · Raw exception / stack / status code shown</td><td class="pass">PASS</td><td>Failure reasons come from the failure catalogue ("Transcription is taking too long"); no codes or stack traces reach the screen.</td></tr>
+  <tr><td>flow-errors · Offline = whole app disabled</td><td class="pass">PASS</td><td>With the status unreachable the detail still shows the local segments, transcripts and play buttons (screenshot 11); only the recovery action is lost.</td></tr>
+  <tr><td>flow-errors · Queued offline writes lost on tab close</td><td class="pass">PASS</td><td>Nothing is queued: one tap is one request, and an unknown outcome is resolved by reading the status, never by resending.</td></tr>
+  <tr><td>flow-errors · Sync conflicts silently overwritten</td><td class="pass">PASS</td><td>No local edits are synced in this flow; the server owns the status.</td></tr>
+  <tr><td>flow-errors · Batch error as one blob</td><td class="pass">PASS</td><td>Each segment row carries its own status, reason and action.</td></tr>
+  <tr><td>flow-errors · Red destructive button as default focus</td><td class="pass">PASS</td><td>The retry is a dark primary button; delete is a swipe action behind a confirm.</td></tr>
+  <tr><td>flow-errors · Undo toast under 5 seconds</td><td class="pass">PASS</td><td>No undo toast in the flow.</td></tr>
+  <tr><td>flow-errors · Repeated failures spawn stacked toasts</td><td class="pass">PASS</td><td>No toasts in the flow.</td></tr>
+  <tr><td>flow-errors · Error modal steals focus mid-typing</td><td class="pass">PASS</td><td>No modals; the only dialog is the delete confirmation.</td></tr>
+  <tr><td>flow-errors · Same visual style for errors, warnings, promos</td><td class="pass">PASS</td><td>Failures are red, pending analysis is amber, a running attempt is blue and unknown is grey (screenshots 04, 05, 07, 11).</td></tr>
+  <tr><td>flow-errors · Joke-heavy 500 during an outage</td><td class="pass">PASS</td><td>The copy is plain and calm throughout.</td></tr>
+</table></div>
+
+<h2>Open questions &amp; parked items</h2>
+<ul>
+  <li>A recovered attempt is not confirmed anywhere: the pill just turns "Processed". The flow-errors skill asks for a brief reconciliation message; nothing in the ADRs rules that out.</li>
+  <li>The retry button sits below the fold when the detail opens, and the explanation above it is cut off by the floating Share audio button (screenshot 03). The user has to scroll to find the one action of the journey.</li>
+  <li>The History row gives no hint that a session holds a failed segment; the status is only read once the detail is open.</li>
+  <li>The session detail has no back control. A left-edge swipe sent with <code>idb</code> did not pop it in the simulator; tapping the History tab again did. Whether the system swipe works on a real phone was not checked. Navigation is outside the two skills used here, so it is not audited.</li>
+  <li>The detail of a walkthrough session is headed "Evening" although the user came from History.</li>
+  <li>The Whisper-down note is only refreshed when the screen appears, the app returns to the foreground or an attempt ends; there is no "check again" control.</li>
+  <li>Not captured: dark appearance, German copy, the notes the app shows after a refused tap (<code>session_busy</code>, <code>whisper_unavailable</code>), and a recovered segment as its own screen. The stub accepts every retry and has no scenario that makes the retried segment <code>processed</code>; adding one is a change under <code>features/verify-ios/</code>, outside this card.</li>
+</ul>
+
+<footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns proven by shipped products, audited against each skill's anti-pattern list.</footer>
+
+</body>
+</html>
