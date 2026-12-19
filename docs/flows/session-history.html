@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Diary — User Flow Report</title>
+<style>
+  :root{--ink:#111;--muted:#666;--line:#ddd;--accent:#0b5fff;--ok:#0a7d33;--warn:#b45309;--bad:#b91c1c;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}
+  .meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+  .skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+  .flow{list-style:none;padding:0;margin:16px 0}
+  .flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}
+  .flow>li+li{margin-top:34px}
+  .flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}
+  .flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}
+  .step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+  .step-t{font-weight:650}
+  .step-d{color:var(--muted);font-size:14px;margin-top:6px}
+  .cta{font-size:13px;margin-top:8px}
+  .cta b{color:var(--ok)}
+  .branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+  th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.fail{color:var(--bad);font-weight:650}
+  .overflow{overflow-x:auto}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Voice Diary — User Flow Report</h1>
+<p class="meta">2026-12-19 · Session history (History tab, German "Verlauf") as the app does it today (commit 125630c); a baseline, nothing was changed</p>
+<div class="skills">
+  <span class="chip">flow-empty-states</span>
+  <span class="chip">flow-navigation</span>
+  <span class="chip">flow-tables</span>
+</div>
+
+<h2>Summary</h2>
+<p>This is the baseline of the session-history flow, written by VD-1.07 from the unmodified app. The flow was last changed by UX-129 (it named the font of the shared play/pause glyph the rows use; no behaviour change). In the Verlauf screens themselves the last change was UX-107 (spacing tokens on the playback scrubber), and the behaviour last changed with FTR-05 (the failed-transcription recovery rows). The journey is the History tab, then a grouped list of sessions and voice notes, then a session, where each segment shows its server status and can be played, with the notes the walkthrough surfaced listed below. Failed segments can be transcribed again with one tap. Every screen was captured in the simulator, nearly all in light and dark, with the server answers faked by the stub; the retry was driven by a real tap against the stub, the share and error states were reached with synthetic audio, and the recording, upload and real transcription behind them are not exercised (see the README beside the screenshots). The audit finds 2 FAIL, 7 WARN, 2 N/A and 43 PASS; none is fixed here. The parked items at the end list six more observations the skills' anti-pattern tables do not cover, and what could not be captured.</p>
+
+<h2>Flow: Session history</h2>
+<p class="meta">Pattern source: flow-empty-states, flow-navigation, flow-tables · Entry point: the <b>History</b> tab in the bottom tab bar, the only way in (no widget, intent or deep link leads here)</p>
+
+<h3>Steps</h3>
+<ol class="flow">
+  <li>
+    <span class="step-n">1</span><span class="step-t">History: the grouped list</span>
+    <p class="step-d">The tab bar holds four tabs, Evening, Recording, History and More. History shows a header "History" and a plain list grouped by the day each recording was captured: TODAY, YESTERDAY, then weekday and date in capitals, newest day first. A row has a tinted disc (blue book for an evening session, orange microphone for a voice note), a title ("Evening session · 1 event", or the first words of a note's transcript, or "Note"), a subtitle "For <em>day</em>" (the day the recording is for, which can differ from its group) and a chevron. There is no search, filter, sort control, count or status on a row, so a failed segment is not visible here (SPEC §15.1: no session-list badge). The list reads the phone's own files each time the tab appears; the source also attaches pull to refresh (not driven here). With nothing recorded it shows a tray icon, "No sessions yet" and "Walkthrough and note recordings show up here.", with no action.</p>
+    <p class="cta">Primary action: <b>a session row</b> → step 2; <b>a note row</b> → step 8</p>
+    <div class="branch">If the user swipes a row left → a delete disc appears; tapping it asks "Delete recording?" ("Audio and transcript are removed from this phone. This cannot be undone.") with only <b>Delete permanently</b> visible (tapping outside cancels). A failed delete adds a red "Delete failed: …" line at the bottom of the screen, over the tab bar, and the failed delete itself removes nothing; reached here by deleting a row whose folder had already been removed (<code>Delete failed: “2026-10-28T18-15-00Z” couldn’t be removed.</code>). A session with no audio file left is not listed at all.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/01-history-empty-light.png">empty, light</a> · <a href="../screenshots/VD-1.07/01-history-empty-dark.png">empty, dark</a> · <a href="../screenshots/VD-1.07/02-history-list-light.png">list, light</a> · <a href="../screenshots/VD-1.07/02-history-list-dark.png">list, dark</a> · <a href="../screenshots/VD-1.07/18-list-swipe-delete-light.png">swipe delete, light</a> · <a href="../screenshots/VD-1.07/18-list-swipe-delete-dark.png">swipe delete, dark</a> · <a href="../screenshots/VD-1.07/19-list-delete-confirm-light.png">confirm, light</a> · <a href="../screenshots/VD-1.07/19-list-delete-confirm-dark.png">confirm, dark</a> · <a href="../screenshots/VD-1.07/31-delete-failed-light.png">delete failed, light</a> · <a href="../screenshots/VD-1.07/31-delete-failed-dark.png">delete failed, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">2</span><span class="step-t">Session detail: the header</span>
+    <p class="step-d">A push inside the History tab; the tab bar stays. The title is "Evening" (German "Abend"). There is no back button: the navigation bar is hidden and the header draws none. A hero card shows the capture date and time ("October 30, 2026 · 19:15", 24-hour) and, under "Diary entry:", the day the entry is for. Three tiles follow: Events, Segments and Size in MB. A floating <b>Share audio</b> button sits above the tab bar. Re-tapping the History tab pops back to the list (confirmed); an edge swipe back could not be confirmed in the simulator.</p>
+    <p class="cta">Primary action: scroll to <b>SECTIONS</b> → step 3</p>
+    <div class="branch">If the session is an older one with no manifest → the header says 0 events, the one row is "Section 1" with only its length, and there is no status pill or transcript.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/03-session-detail-failed-light.png">session, light</a> · <a href="../screenshots/VD-1.07/03-session-detail-failed-dark.png">session, dark</a> · <a href="../screenshots/VD-1.07/21-session-detail-no-manifest-light.png">no manifest, light</a> · <a href="../screenshots/VD-1.07/21-session-detail-no-manifest-dark.png">no manifest, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">3</span><span class="step-t">Inspect each segment's status</span>
+    <p class="step-d">SECTIONS has one row per segment: a play disc, the title (the calendar event's title, "Free reflection", a general section's title), a meta line "09:00 – 09:30 · 0:09 · EN", the first two lines of the transcript and, on the right, a server status pill: Processed (green), Processing (amber), Failed (red), Transcribing… (blue) or Unknown (grey). A Failed or Processing segment with a failure code adds a line under the meta: red for failed ("Transcription is taking too long"), amber for processing ("Private analysis isn't available") plus a grey impact line ("Analysis is delayed; your texts are saved."). The status is read from the server when the screen appears and when the app returns to the foreground, never while the user is elsewhere. While that read is outstanding, when the server cannot be reached (and, from the source, when it does not know the session), every pill reads <b>Unknown</b>, with no message and no retry; the local rows stay usable.</p>
+    <p class="cta">Primary action: none on the pill; the row's disc plays (step 5), a failed row may offer a retry (step 4)</p>
+    <div class="branch">If no server answers → the same Unknown pills as while loading; the two cannot be told apart on screen.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/04-session-detail-loading-light.png">read pending, light</a> · <a href="../screenshots/VD-1.07/04-session-detail-loading-dark.png">read pending, dark</a> · <a href="../screenshots/VD-1.07/22-session-detail-offline-light.png">server unreachable, light</a> · <a href="../screenshots/VD-1.07/22-session-detail-offline-dark.png">server unreachable, dark</a> · <a href="../screenshots/VD-1.07/05-session-detail-pending-light.png">processing, light</a> · <a href="../screenshots/VD-1.07/05-session-detail-pending-dark.png">processing, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">4</span><span class="step-t">Transcribe a failed segment again</span>
+    <p class="step-d">Only for a Failed segment the server marks recoverable (ADR 0005, ADR 0007). The row adds a red body "Transcription failed. The recording is safely stored on the server.", the latest failure reason and a full-width <b>Retry transcription</b> (German "Erneut transkribieren"). The button is enabled only while the last-known <code>/health</code> says Whisper is ok. Otherwise it stays in place, disabled, with "Whisper isn't reachable right now." or, while another segment of the session is transcribing, "Another recording of this session is being transcribed." After a real tap (driven in the simulator, the stub log shows the <code>POST …/segments/s02/retry-transcription</code> answered 202) the Failed pill turns into "Transcribing…" at once, the red failure text, the reason and the button are replaced by "The recording is being transcribed again.", and the rows below move up; nothing else on the screen changes and no message confirms the tap. The screen reads the status every 3 seconds until the attempt ends in Processed, Processing or Failed. The stub never ends an attempt, so that last transition was not seen. Nothing but the tap starts an attempt. On a two-segment session the button sits below the first screen, behind the floating Share audio button until the list is scrolled.</p>
+    <p class="cta">Primary action: <b>Retry transcription</b> → the row turns to Transcribing…</p>
+    <div class="branch">If the server no longer has the audio (<code>recoverable: false</code>) → the row says "The recording is no longer on the server." and offers nothing. An older server without the flag → the row looks as in step 3, with no button.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/06-session-detail-recoverable-light.png">retry, light</a> · <a href="../screenshots/VD-1.07/06-session-detail-recoverable-dark.png">retry, dark</a> · <a href="../screenshots/VD-1.07/20-session-detail-whisper-down-light.png">Whisper down, light</a> · <a href="../screenshots/VD-1.07/20-session-detail-whisper-down-dark.png">Whisper down, dark</a> · <a href="../screenshots/VD-1.07/08-session-detail-sibling-light.png">sibling busy, light</a> · <a href="../screenshots/VD-1.07/08-session-detail-sibling-dark.png">sibling busy, dark</a> · <a href="../screenshots/VD-1.07/07-session-detail-recovering-light.png">transcribing, light</a> · <a href="../screenshots/VD-1.07/07-session-detail-recovering-dark.png">transcribing, dark</a> · <a href="../screenshots/VD-1.07/09-session-detail-audio-gone-light.png">audio gone, light</a> · <a href="../screenshots/VD-1.07/09-session-detail-audio-gone-dark.png">audio gone, dark</a>. The real tap: <a href="../screenshots/VD-1.07/23-retry-before-tap-light.png">before, light</a> · <a href="../screenshots/VD-1.07/23-retry-before-tap-dark.png">before, dark</a> · <a href="../screenshots/VD-1.07/24-retry-after-tap-light.png">right after, light</a> · <a href="../screenshots/VD-1.07/24-retry-after-tap-dark.png">right after, dark</a> · <a href="../screenshots/VD-1.07/25-retry-polled-light.png">a few seconds later, light</a> · <a href="../screenshots/VD-1.07/25-retry-polled-dark.png">a few seconds later, dark</a>. The "transcribing" captures above are the stub's answer without a tap.</p>
+  </li>
+  <li>
+    <span class="step-n">5</span><span class="step-t">Play a segment</span>
+    <p class="step-d">Tapping a row's disc plays the audio kept on the phone. The glyph turns to pause and a scrubber with elapsed and total time opens under the row; tapping or dragging the track seeks (playback pauses while dragging). Tapping the disc again pauses; the scrubber stays at the stopped time. Starting another row stops the first and closes its scrubber; leaving the screen stops playback. A row whose audio file is gone has a disabled, dimmed disc (source only).</p>
+    <p class="cta">Primary action: <b>the disc</b> → plays; again → pauses</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/10-segment-playing-light.png">playing, light</a> · <a href="../screenshots/VD-1.07/10-segment-playing-dark.png">playing, dark</a> · <a href="../screenshots/VD-1.07/11-segment-paused-light.png">paused, light</a> · <a href="../screenshots/VD-1.07/11-segment-paused-dark.png">paused, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">6</span><span class="step-t">Play a surfaced voice note</span>
+    <p class="step-d">Below SECTIONS, a NOTES section lists the voice notes the walkthrough picked up into this session (only when the session's manifest names them and the note's folder still exists). A row has an orange disc, the capture time ("17:40") as its title, "0:08 · EN" and the transcript (up to three lines). It plays exactly like a segment, with an orange scrubber, and shows no status pill: notes have no per-note server status. The same note also appears as its own row in the list (step 8).</p>
+    <p class="cta">Primary action: <b>the disc</b> → plays</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/12-note-playing-light.png">playing, light</a> · <a href="../screenshots/VD-1.07/12-note-playing-dark.png">playing, dark</a>. The NOTES row is also visible, unplayed, in the retry and audio-gone captures of step 4.</p>
+  </li>
+  <li>
+    <span class="step-n">7</span><span class="step-t">Share or delete from the session</span>
+    <p class="step-d"><b>Share audio</b> merges every segment that still has audio into one file, with a spoken title in front of each calendar event, and opens the iOS share sheet. Meanwhile the button is disabled and shows a spinner and "Preparing audio…", and nothing else on the screen changes. A session of two 15-minute segments kept that state for about 15 seconds in the simulator and then showed the share sheet with a 12.2 MB file; a short titled session did it in under a second. If no audio is left a red "No audio files left." line appears under the SESSION-ID; any other failure shows the raw system error text in the same place. That place is the last row of the list, below the notes and the SESSION-ID, so on a long list it is off screen. The raw text appeared in the simulator for the checked-in 16 kHz tones ("The operation couldn't be completed. (com.apple.coreaudio.avfaudio error 560226676.)"): the merge asks the encoder for 64 kbps at the source's rate, which fails at 16 kHz. By the source (<code>AudioEngine.swift:375</code>, not tested on a device) the phone's recorder never writes below 44.1 kHz, so that is a fixture limit, not a device result; the same sessions shared fine once the tones were 44.1 kHz. A segment or note row can be swiped left to a delete disc and confirmed with "Delete recording?" ("The audio is removed from this phone. This cannot be undone."). From the source: deleting a segment removes only its audio file, so the session, its transcript text and the other rows stay and the screen stays open (reopening the session shows the row again with a dimmed, disabled disc); deleting a NOTES row removes that whole note, so it also leaves the History list. Whole sessions are deleted from the list (step 1).</p>
+    <p class="cta">Primary action: <b>Share audio</b> → share sheet; <b>swipe, delete, Delete permanently</b> → the row goes</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/28-share-session-preparing-light.png">preparing, light</a> · <a href="../screenshots/VD-1.07/28-share-session-preparing-dark.png">preparing, dark</a> · <a href="../screenshots/VD-1.07/29-share-session-sheet-light.png">share sheet, light</a> · <a href="../screenshots/VD-1.07/29-share-session-sheet-dark.png">share sheet, dark</a> · <a href="../screenshots/VD-1.07/33-share-session-titled-preparing-dark.png">titled session preparing, dark</a> · <a href="../screenshots/VD-1.07/33-share-session-titled-sheet-light.png">titled sheet, light</a> · <a href="../screenshots/VD-1.07/33-share-session-titled-sheet-dark.png">titled sheet, dark</a> · <a href="../screenshots/VD-1.07/30-share-no-audio-light.png">no audio left, light</a> · <a href="../screenshots/VD-1.07/30-share-no-audio-dark.png">no audio left, dark</a> · <a href="../screenshots/VD-1.07/15-share-error-dark.png">raw merge error (16 kHz tones), dark</a> · <a href="../screenshots/VD-1.07/13-segment-swipe-delete-light.png">swipe delete, light</a> · <a href="../screenshots/VD-1.07/13-segment-swipe-delete-dark.png">swipe delete, dark</a> · <a href="../screenshots/VD-1.07/14-segment-delete-confirm-light.png">confirm, light</a> · <a href="../screenshots/VD-1.07/14-segment-delete-confirm-dark.png">confirm, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">8</span><span class="step-t">Open a stand-alone voice note</span>
+    <p class="step-d">From a note row in the list. The title is "Note"; the hero shows a microphone and the capture time; the tiles are Duration, Language and Size in KB. Under a header that still reads SECTIONS there is one row, "Note recording" (or "Part 1", "Part 2" … when the note was paused and resumed), with a play disc, length, language and transcript, then SEED-ID and <b>Share audio</b>. There is no status pill and no NOTES section. Share copies the audio under a colon-free name and opens the share sheet. A multi-part note shows "Part 1" and "Part 2", each with its own length and transcript, and is merged first: with 44.1 kHz parts that took under a second and the sheet offered one 142 KB file; with the 16 kHz fixture parts it failed with the raw error line (see step 7). Swiping the "Note recording" row to delete removes the whole note and closes the screen; on a multi-part note it removes only that part (source only).</p>
+    <p class="cta">Primary action: <b>the disc</b> → plays; <b>Share audio</b> → share sheet</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.07/16-note-detail-light.png">note, light</a> · <a href="../screenshots/VD-1.07/16-note-detail-dark.png">note, dark</a> · <a href="../screenshots/VD-1.07/17-note-share-sheet-dark.png">share sheet, dark</a> · <a href="../screenshots/VD-1.07/26-note-multipart-light.png">two-part note, light</a> · <a href="../screenshots/VD-1.07/26-note-multipart-dark.png">two-part note, dark</a> · <a href="../screenshots/VD-1.07/32-share-multipart-sheet-light.png">two-part share sheet, light</a> · <a href="../screenshots/VD-1.07/32-share-multipart-sheet-dark.png">two-part share sheet, dark</a> · <a href="../screenshots/VD-1.07/27-share-multipart-error-light.png">two-part merge error (16 kHz), light</a> · <a href="../screenshots/VD-1.07/27-share-multipart-error-dark.png">two-part merge error (16 kHz), dark</a></p>
+  </li>
+</ol>
+
+<h3>Screen inventory</h3>
+<div class="overflow"><table>
+  <tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States (empty/loading/error)</th></tr>
+  <tr><td>History list</td><td>Find a session or voice note by day</td><td>Open a row</td><td>Empty: "No sessions yet", no action (screenshot). Loading: none, it reads local files. Error: red "Delete failed: …" at the bottom after a failed delete (screenshot).</td></tr>
+  <tr><td>Delete confirmation (list)</td><td>Guard the irreversible removal of a whole session or note</td><td>Delete permanently</td><td>Cancel is only a tap outside (screenshot)</td></tr>
+  <tr><td>Session detail</td><td>Inspect a session's segments and their status, play audio</td><td>Play a segment</td><td>Empty: older session with no manifest shows "Section 1" only (screenshot). Loading and error: "Unknown" pills, the same for both (screenshots). Segment states: Processed, Processing, Failed, Transcribing… (screenshots).</td></tr>
+  <tr><td>Retry transcription (a row inside the session detail)</td><td>Transcribe a failed segment again</td><td>Retry transcription</td><td>Enabled, disabled for Whisper down or a busy sibling, in flight after a real tap, and audio gone (screenshots). The end of an attempt (Processed, Processing or Failed again) was not reached: the stub never ends it. A refused tap adds a note under the button (source only).</td></tr>
+  <tr><td>Delete confirmation (detail)</td><td>Guard removing one segment or note</td><td>Delete permanently</td><td>Cancel is only a tap outside (screenshot)</td></tr>
+  <tr><td>Share sheet (session)</td><td>Send the merged audio elsewhere</td><td>Share audio</td><td>Loading: "Preparing audio…" for about 15 s on a long session (screenshot). Success: the share sheet (screenshot). Error: red raw error line at the end of the list for 16 kHz fixture tones (screenshot); "No audio files left." (screenshot).</td></tr>
+  <tr><td>Note detail</td><td>Play, read and share one voice note</td><td>Play / Share audio</td><td>Share sheet for a single and a two-part note (screenshots); two Part rows (screenshot); raw merge error for 16 kHz parts (screenshot); "Preparing audio…" too short to catch; "No audio files left." for a multi-part note whose files are gone (source only)</td></tr>
+</table></div>
+
+<h3>Anti-pattern audit</h3>
+<p class="meta">Judged against the flow as it is today, not against a diff (this card changes no screens). Every FAIL stays because the ticket puts fixing findings out of scope; each is a follow-up. Verdicts about a refused retry, the "Preparing audio…" label on a note and "No audio files left." on a multi-part note rest on the source, because those states could not be reached; the rest rest on screenshots. The server answers in the screenshots come from a stub. Higher authorities checked: SPEC §15.1 (no session-list badge, no retry-all), ADR 0005 and 0007 (recovery is a user tap, health gates the button), DESIGN.md, the platform's rules (Apple's Human Interface Guidelines).</p>
+<div class="overflow"><table>
+  <tr><th>Check (skill: anti-pattern)</th><th>Verdict</th><th>Note</th></tr>
+  <tr><td>flow-empty-states: Same visual for true-empty and failed-fetch</td><td class="warn">WARN</td><td>The list reads local files and cannot fail to load. The session's status read can fail, and a failed read looks like a pending one: grey "Unknown" pills (screenshots 04 and 22), no cause, no Retry. The local rows stay. Kept: the status is secondary and nothing is hidden. ios/Sources/UI/Verlauf/VerlaufView.swift:806.</td></tr>
+  <tr><td>flow-empty-states: Blank white screen while loading</td><td class="pass">PASS</td><td>List and rows draw from disk at once; only the pills wait.</td></tr>
+  <tr><td>flow-empty-states: Spinner for a full content page</td><td class="pass">PASS</td><td>No spinner on any content page.</td></tr>
+  <tr><td>flow-empty-states: Skeleton geometry ≠ final layout (content jumps)</td><td class="warn">WARN</td><td>There is no skeleton. When the status lands, explanation lines, the recovery body and the retry button are added under failed rows, so the rows grow and everything below moves (compare screenshots 04 and 06). Kept as documented. VerlaufView.swift:1239.</td></tr>
+  <tr><td>flow-empty-states: Indicator flashes on an 80ms load</td><td class="warn">WARN</td><td>The "Unknown" pill is drawn from the first frame and replaced when the status arrives, however fast that is, so a quick read flashes a wrong-looking state. Kept: no delay or minimum time exists. VerlaufView.swift:806.</td></tr>
+  <tr><td>flow-empty-states: Full-screen blocking spinner for one widget</td><td class="pass">PASS</td><td>No blocking spinner; the status read never disables the screen.</td></tr>
+  <tr><td>flow-empty-states: "No data" with no action</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:121: History's empty state ("No sessions yet") has no action, such as a link to the Recording tab. Screenshot 01.</td></tr>
+  <tr><td>flow-empty-states: First-use empty that only describes the feature</td><td class="fail">FAIL</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:124: it only says where recordings will show up and does not lead with a record or start button. Screenshot 01.</td></tr>
+  <tr><td>flow-empty-states: Beginner onboarding copy on a filtered no-results view</td><td class="pass">PASS</td><td>The flow has no search or filter.</td></tr>
+  <tr><td>flow-empty-states: Optimistic update reverting silently</td><td class="pass">PASS</td><td>A delete removes the row only after the files are gone; a failure shows "Delete failed: …".</td></tr>
+  <tr><td>flow-empty-states: Optimistic UI on payments/destructive actions</td><td class="pass">PASS</td><td>Every delete asks first (screenshots 14 and 19).</td></tr>
+  <tr><td>flow-empty-states: Infinite indeterminate spinner on long jobs</td><td class="warn">WARN</td><td>Share audio on a session merges all segments with spoken titles and shows only a spinner and "Preparing audio…", with no progress or cancel (leaving the screen cancels). Timed once: about 15 s for two 15-minute segments in the simulator (screenshot 28), past the 10 s where the skill wants determinate progress and a cancel; the device time is unmeasured, so kept as a WARN. VerlaufView.swift:357.</td></tr>
+  <tr><td>flow-empty-states: Shimmer ignoring reduced-motion</td><td class="pass">PASS</td><td>No shimmer.</td></tr>
+  <tr><td>flow-empty-states: Refresh that blanks existing content</td><td class="pass">PASS</td><td>Pull to refresh and the status read replace data in place.</td></tr>
+  <tr><td>flow-empty-states: Per-element desynchronized shimmer</td><td class="pass">PASS</td><td>No shimmer.</td></tr>
+  <tr><td>flow-empty-states: One `items.length === 0` branch for all four states</td><td class="warn">WARN</td><td>ios/Sources/UI/Verlauf/VerlaufView.swift:26: one <code>items.isEmpty</code> branch, so a user who deleted everything sees "No sessions yet" like a new user. Kept: the data is local, so loading, error and no-results states do not exist.</td></tr>
+  <tr><td>flow-empty-states: Empty state hidden behind the fold on mobile</td><td class="pass">PASS</td><td>Centered in the visible area (screenshot 01).</td></tr>
+  <tr><td>flow-navigation: Hamburger menu as primary mobile nav</td><td class="pass">PASS</td><td>A bottom tab bar with four labelled tabs.</td></tr>
+  <tr><td>flow-navigation: &gt;5 tabs or a "More" tab</td><td class="warn">WARN</td><td>Four tabs, within the limit, but the fourth is "More", a settings hub (ios/Sources/App/VoiceDiaryApp.swift:259). History is a first-level tab, not behind it. Kept.</td></tr>
+  <tr><td>flow-navigation: Icon-only nav without labels</td><td class="pass">PASS</td><td>Every tab has an icon and a word (screenshots).</td></tr>
+  <tr><td>flow-navigation: Nav items that change per page</td><td class="pass">PASS</td><td>The same tab bar on the list, the session and the note.</td></tr>
+  <tr><td>flow-navigation: SPA navigation without URL updates</td><td><b>N/A</b></td><td>Native iOS app: pushes a NavigationStack, no URLs (Apple HIG). History has no deep link; the tab is the only entry.</td></tr>
+  <tr><td>flow-navigation: Modal-as-page without a history entry</td><td class="pass">PASS</td><td>The detail is a pushed screen; the dialogs and share sheet are transient.</td></tr>
+  <tr><td>flow-navigation: Back closing a dropdown</td><td class="pass">PASS</td><td>There are no dropdowns.</td></tr>
+  <tr><td>flow-navigation: Hover-only dropdown menus</td><td class="pass">PASS</td><td>None; touch only.</td></tr>
+  <tr><td>flow-navigation: Vague labels ("Solutions", "More", "Stuff")</td><td class="warn">WARN</td><td>The fourth tab is labelled "More", the word this row names (VoiceDiaryApp.swift:259). History, Evening and Recording are concrete. It is outside this flow's own screens; kept.</td></tr>
+  <tr><td>flow-navigation: Command palette as the only path to a feature</td><td class="pass">PASS</td><td>No palette.</td></tr>
+  <tr><td>flow-navigation: Current page as a breadcrumb link</td><td class="pass">PASS</td><td>No breadcrumbs; the flow is two levels deep.</td></tr>
+  <tr><td>flow-navigation: Cross-linking between hub spokes</td><td class="pass">PASS</td><td>The detail screens link nowhere else.</td></tr>
+  <tr><td>flow-navigation: Badge counts on 3+ nav items at once</td><td class="pass">PASS</td><td>No badges.</td></tr>
+  <tr><td>flow-navigation: Custom back button disagreeing with history</td><td class="pass">PASS</td><td>There is no custom back button, so none can disagree (the navigation bar is hidden, VerlaufView.swift:369). The missing way back is a different problem, listed in the parked items.</td></tr>
+  <tr><td>flow-navigation: Login redirect dropping the deep link</td><td class="pass">PASS</td><td>No login, no deep link.</td></tr>
+  <tr><td>flow-navigation: Four visible layers of nav chrome</td><td class="pass">PASS</td><td>The tab bar and one header.</td></tr>
+  <tr><td>flow-navigation: Nav label ≠ page title</td><td class="pass">PASS</td><td>History → "History"; a session row → "Evening"; a note row → "Note" (German "Verlauf", "Abend").</td></tr>
+  <tr><td>flow-navigation: Ungrouped sidebar past ~10 items</td><td class="pass">PASS</td><td>No sidebar.</td></tr>
+  <tr><td>flow-tables: Actions column with 5 always-visible icon buttons</td><td class="pass">PASS</td><td>One play disc per row; delete is behind a swipe.</td></tr>
+  <tr><td>flow-tables: Infinite scroll + bulk actions or footer</td><td class="pass">PASS</td><td>One plain list; no bulk actions, no footer to hide.</td></tr>
+  <tr><td>flow-tables: Blanking the table during refetch</td><td class="pass">PASS</td><td>Reload and the status read keep rows in place.</td></tr>
+  <tr><td>flow-tables: "No data" shown on fetch error</td><td class="pass">PASS</td><td>The list is local; a failed status read shows Unknown pills on rows that stay, not an empty list.</td></tr>
+  <tr><td>flow-tables: Filters/sort reset on refresh or back</td><td class="pass">PASS</td><td>There are no filters or sort controls to reset.</td></tr>
+  <tr><td>flow-tables: Header checkbox silently selecting all 10k rows</td><td class="pass">PASS</td><td>No selection mode.</td></tr>
+  <tr><td>flow-tables: New rows shoving in mid-read</td><td class="pass">PASS</td><td>The list reloads on appear or pull only; the detail inserts no rows (rows growing as the status lands is under the skeleton row above).</td></tr>
+  <tr><td>flow-tables: Horizontal-scrolling 9 columns on mobile</td><td class="pass">PASS</td><td>Rows are single-column text rows.</td></tr>
+  <tr><td>flow-tables: Centered or left-aligned numeric columns</td><td class="pass">PASS</td><td>No numeric columns; times use tabular digits.</td></tr>
+  <tr><td>flow-tables: Unsorted default order</td><td class="pass">PASS</td><td>Newest capture first, days newest first.</td></tr>
+  <tr><td>flow-tables: Cards for record comparison</td><td class="pass">PASS</td><td>Rows, not cards; the three stat tiles summarize one session.</td></tr>
+  <tr><td>flow-tables: Skeletons unlike real content</td><td class="pass">PASS</td><td>No skeletons.</td></tr>
+  <tr><td>flow-tables: Row actions appearing only on hover, on touch</td><td><b>N/A</b></td><td>Apple HIG: swipe actions on list rows are the platform convention, and there is no hover. Delete is reachable only by that swipe; its look in dark mode is under the parked items.</td></tr>
+  <tr><td>flow-tables: Hover actions that reflow the row</td><td class="pass">PASS</td><td>No hover actions.</td></tr>
+  <tr><td>flow-tables: Confirm dialog for every single-row action</td><td class="pass">PASS</td><td>Only the irreversible delete asks; play and retry do not.</td></tr>
+  <tr><td>flow-tables: Color-only status indicators</td><td class="pass">PASS</td><td>Pills carry a word (Processed, Failed, …); the row discs differ by glyph as well as colour.</td></tr>
+  <tr><td>flow-tables: Every cell rendered as a blue link</td><td class="pass">PASS</td><td>The row is the one link; nothing else in it is.</td></tr>
+  <tr><td>flow-tables: Mixed timestamp formats in one table</td><td class="pass">PASS</td><td>List rows use one relative/full-date format; the detail uses an absolute date with a 24-hour time.</td></tr>
+  <tr><td>flow-tables: Ungrouped event spam in feeds</td><td class="pass">PASS</td><td>Grouped by day with headers.</td></tr>
+</table></div>
+
+<h2>Open questions &amp; parked items</h2>
+<p class="meta">Observations the skills' anti-pattern tables do not cover. None is fixed here.</p>
+<ul>
+  <li><b>Share errors are raw and at the end of the list.</b> The text is the last row of the list (VerlaufView.swift:334 and :980) and, for anything but "No audio files left.", the system's own ("… avfaudio error 560226676."). On a long list it is off screen, so a failed Share audio looks like nothing happened (screenshots 15, 27 and 30 show it on short lists). The failure itself was a fixture limit, not a device result (next item); the placement and wording would apply to any failure.</li>
+  <li><b>The checked-in audio fixtures cannot be shared.</b> The 16 kHz tones in <code>features/verify-ios/fixtures/retained-audio/</code> make the merge fail, because it asks the encoder for 64 kbps at the source rate and the phone's recorder is never below 44.1 kHz (AudioEngine.swift:375). The simulator evidence for sharing therefore needs 44.1 kHz tones; this report made them in a scratch script and did not change the fixtures. Out of scope here, a follow-up for the verify-ios skill.</li>
+  <li><b>No visible way back from a detail screen.</b> The navigation bar is hidden (VerlaufView.swift:62 and :369) and the app has no code that re-enables the edge swipe. Re-tapping the History tab works. Whether the edge swipe works on a device is unconfirmed.</li>
+  <li><b>The swipe-delete disc.</b> In dark mode it is a white disc with no visible glyph; in light it is a dark disc with a white trash glyph, in neither mode red (screenshots 13 and 18). The app tints the tab view with the primary text colour (VoiceDiaryApp.swift:263); that this causes it is a guess, not verified.</li>
+  <li><b>The confirmation has no visible Cancel.</b> It appears as a bubble with only "Delete permanently"; tapping outside cancels (screenshots 14 and 19). The app declares a Cancel button (VerlaufView.swift:81 and :406); iOS does not show it in this bubble-style dialog.</li>
+  <li><b>Words that differ from the glossary.</b> The note screen's one row sits under a "SECTIONS" header (VerlaufView.swift:453, shared with the session screen), and a paused note's chunks are called "Part 1, Part 2" where CONTEXT.md says "chunk (avoid: part)". The detail title "Evening" is also the name of the tab where a new walkthrough starts.</li>
+  <li><b>Not captured, with the check still open.</b> Each has its reason and operator check in the README beside the screenshots. The end of a retry (Processed, Processing or Failed again): the stub never ends an attempt, so it needs a device against the real server and a failed segment. "Preparing audio…" on a note, and the titled session's spinner in light: the merge finishes too fast, so it needs long 44.1 kHz parts. "No audio files left." on a multi-part note and deleting one Part: source only. A "Delete failed" from a permission error: reached by a removed folder instead, because <code>chmod</code> is refused on this node. Edge-swipe back, pull to refresh and German: not reachable or not attempted here; each needs a device or a manual pass.</li>
+</ul>
+
+<footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns proven by shipped products, audited against each skill's anti-pattern list.</footer>
+
+</body>
+</html>
