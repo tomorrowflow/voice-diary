@@ -60,6 +60,7 @@ SLEEP_LEVEL = os.getenv("VOXTRAL_SLEEP_LEVEL", "1")
 WAKE_TIMEOUT = float(os.getenv("VOXTRAL_WAKE_TIMEOUT_SECONDS", "180"))
 PROXY_TIMEOUT = float(os.getenv("VOXTRAL_PROXY_TIMEOUT_SECONDS", "300"))
 BOOT_TIMEOUT = float(os.getenv("VOXTRAL_BOOT_TIMEOUT_SECONDS", "600"))
+BOOT_POLL_SECONDS = 2.0
 IDLE_POLL_SECONDS = float(os.getenv("VOXTRAL_IDLE_POLL_SECONDS", "10"))
 SLEEP_ON_START = os.getenv("VOXTRAL_SLEEP_ON_START", "true").lower() == "true"
 
@@ -92,7 +93,7 @@ class EngineGate:
 
     `_asleep` is None until the bootstrap probe has spoken to the engine.
     `_sleep_supported` is None for the same window, then True/False for
-    the process lifetime.
+    the process lifetime. While it is None the engine is never slept.
     """
 
     def __init__(self, client: httpx.AsyncClient) -> None:
@@ -124,13 +125,25 @@ class EngineGate:
     async def bootstrap(self) -> None:
         """Wait for the engine to finish its ~60 s boot, learn whether the
         dev-mode sleep routes exist, then optionally sleep it immediately
-        so a freshly-composed stack doesn't sit on 20 GB of VRAM."""
+        so a freshly-composed stack doesn't sit on 20 GB of VRAM.
+
+        BOOT_TIMEOUT only bounds how long requests are held. Polling goes on
+        past it: giving up would leave a slow-booting engine awake for good."""
         deadline = time.monotonic() + BOOT_TIMEOUT
-        while time.monotonic() < deadline:
+        while True:
+            if not self._booted.is_set() and time.monotonic() >= deadline:
+                # Stop holding requests; proxying them surfaces the
+                # connection error to the caller.
+                logger.error(
+                    "engine unreachable after %.0fs of boot polling, still retrying",
+                    BOOT_TIMEOUT,
+                )
+                self._booted.set()
+
             try:
                 resp = await self._client.get(f"{ENGINE_URL}/is_sleeping", timeout=5.0)
             except httpx.HTTPError:
-                await asyncio.sleep(2.0)
+                await asyncio.sleep(BOOT_POLL_SECONDS)
                 continue
 
             if resp.status_code == 404:
@@ -152,13 +165,7 @@ class EngineGate:
                 )
                 break
 
-            await asyncio.sleep(2.0)
-        else:
-            # Never became reachable. Leave sleep control off; proxied
-            # requests will surface the connection error to the caller.
-            self._sleep_supported = False
-            self._asleep = False
-            logger.error("engine unreachable after %.0fs of boot polling", BOOT_TIMEOUT)
+            await asyncio.sleep(BOOT_POLL_SECONDS)
 
         self._booted.set()
 

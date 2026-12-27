@@ -86,6 +86,36 @@ async def test_bootstrap_degrades_to_passthrough_without_dev_mode() -> None:
     assert "/sleep" not in engine.calls
 
 
+async def test_bootstrap_takes_control_of_an_engine_that_boots_after_the_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A boot slower than BOOT_TIMEOUT must release held requests but not
+    switch sleep control off for good, or the 20 GB is held forever."""
+    monkeypatch.setattr(gate_mod, "SLEEP_ON_START", True)
+    monkeypatch.setattr(gate_mod, "BOOT_TIMEOUT", 0.05)
+    monkeypatch.setattr(gate_mod, "BOOT_POLL_SECONDS", 0.0)
+    engine = FakeEngine(sleeping=False)
+    reachable = False
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if not reachable:
+            raise httpx.ConnectError("engine booting", request=request)
+        return engine.handler(request)
+
+    g = EngineGate(httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    booter = asyncio.create_task(g.bootstrap())
+    await asyncio.wait_for(g._booted.wait(), timeout=1.0)
+
+    await g.ensure_awake()  # passes through instead of hanging
+    assert g.status()["sleep_supported"] is None
+
+    reachable = True
+    await asyncio.wait_for(booter, timeout=1.0)
+
+    assert g.status()["sleep_supported"] is True
+    assert engine.sleeping is True
+
+
 # --- wake -----------------------------------------------------------------
 
 
