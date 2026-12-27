@@ -66,7 +66,7 @@ network, and the stack as a whole is Tailscale-only (SPEC.md §3.2).
 | `VOXTRAL_SLEEP_ON_START` | `true` | Sleep once the engine finishes booting |
 | `VOXTRAL_WAKE_TIMEOUT_SECONDS` | `180` | Cap on a single wake/sleep RPC |
 | `VOXTRAL_PROXY_TIMEOUT_SECONDS` | `300` | Cap on a proxied request |
-| `VOXTRAL_BOOT_TIMEOUT_SECONDS` | `600` | How long to poll for a booting engine |
+| `VOXTRAL_BOOT_TIMEOUT_SECONDS` | `600` | How long requests are held for a booting engine; polling continues after it |
 | `VOXTRAL_IDLE_POLL_SECONDS` | `10` | Idle-loop tick |
 
 ## Operating
