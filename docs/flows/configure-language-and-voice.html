@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Diary — User Flow Report</title>
+<style>
+  :root{--ink:#111;--muted:#666;--line:#ddd;--accent:#0b5fff;--ok:#0a7d33;--warn:#b45309;--bad:#b91c1c;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}
+  .meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+  .skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+  .flow{list-style:none;padding:0;margin:16px 0}
+  .flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}
+  .flow>li+li{margin-top:34px}
+  .flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}
+  .flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}
+  .step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+  .step-t{font-weight:650}
+  .step-d{color:var(--muted);font-size:14px;margin-top:6px}
+  .cta{font-size:13px;margin-top:8px}
+  .cta b{color:var(--ok)}
+  .branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+  th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.fail{color:var(--bad);font-weight:650}
+  .overflow{overflow-x:auto}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Voice Diary — User Flow Report</h1>
+<p class="meta">2026-12-29 · Mehr → Language, Voices or Dialog model, as the iPhone app does it today (baseline, nothing fixed)</p>
+<div class="skills">
+  <span class="chip">flow-settings</span>
+  <span class="chip">flow-forms</span>
+  <span class="chip">flow-empty-states</span>
+</div>
+
+<h2>Summary</h2>
+<p>This report documents how a user configures the app language, the spoken voice and the dialog model today. The journey starts on the More tab and leads into three sibling screens that apply every choice immediately, with no Save button. The screens were last changed by UX-87 (Theme spacing tokens in the voice settings); this baseline card, VD-1.11, changes no app code. The audit finds one FAIL, the Voices screen showing &ldquo;Server unreachable&rdquo; both when no server is saved and when the server is down, and five WARNs, all existing behaviour that is out of scope here. All screenshots are real simulator captures (iPhone 17, iOS 27.2 simulator, English unless the file name says <code>de</code>); the server states come from the verify-ios stub server.</p>
+
+<h2>Flow: Configure language, voice and dialog model</h2>
+<p class="meta">Pattern source: flow-settings (grouped rows drilling into detail screens, instant apply) · Entry point: the fourth tab of the bottom tab bar, <b>More</b> (German: <b>Mehr</b>)</p>
+
+<h3>Steps</h3>
+<ol class="flow">
+  <li>
+    <span class="step-n">1</span><span class="step-t">More: pick a settings row</span>
+    <p class="step-d">The More tab shows one list of 12 rows with an icon, a label and a chevron: Sections, Order, Event filter, Voices, Dialog model, Language, Permissions, Wake word, Lock screen, Server, Diagnostics, Danger zone. The rows are not grouped and show no current value (for example the chosen language or model). The three rows of this journey are Voices (4th), Dialog model (5th) and Language (6th). SPEC &sect;12.1 lists them under one heading, &ldquo;Language &amp; voice&rdquo;, but the app spreads them over three rows.</p>
+    <p class="cta">Primary action: <b>Voices</b>, <b>Dialog model</b> or <b>Language</b> → the matching settings screen, pushed onto the More tab&rsquo;s navigation stack</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.11/01-more-list-en-light.png">More list, light</a> · <a href="../screenshots/VD-1.11/01-more-list-en-dark.png">More list, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">2</span><span class="step-t">Language: app, recording and response language</span>
+    <p class="step-d">Three inline pickers, each a short list with a checkmark on the current choice and a footer that explains it. App language: System (recommended) or Deutsch. Recording language: Auto (recommended), Deutsch or English. Response language: Match (recommended), Deutsch or English. The last block, &ldquo;Active right now&rdquo;, is read-only and shows what the app language currently resolves to (UI + prompts: English). Every tap applies at once and is stored; there is no Save and no confirmation message. The response picker and the read-only block lie below the fold on an iPhone 17, so the user scrolls.</p>
+    <p class="cta">Primary action: <b>a picker row</b> → the choice is applied and stored on the spot</p>
+    <div class="branch">If the user picks <b>Deutsch</b> as app language → the whole UI, tab bar included, switches to German in the same moment, and the Language screen is replaced by the German More list (&ldquo;Mehr&rdquo;). Reopening Sprache shows the Deutsch checkmark. The same happens when switching back to System. The recording and response pickers are plain bound pickers that only move the checkmark (read from the code; only the app language was tapped in the simulator).</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.11/02-language-default-en-light.png">Language, light</a> · <a href="../screenshots/VD-1.11/02-language-default-en-dark.png">Language, dark</a> · <a href="../screenshots/VD-1.11/03-language-scrolled-en-light.png">scrolled to response language and active-now block</a> · <a href="../screenshots/VD-1.11/04-language-deutsch-tapped-returns-to-list-de-light.png">after tapping Deutsch: German More list</a> · <a href="../screenshots/VD-1.11/05-language-deutsch-selected-de-light.png">Sprache with Deutsch selected</a></p>
+  </li>
+  <li>
+    <span class="step-n">3</span><span class="step-t">Voices: choose one voice per language</span>
+    <p class="step-d">Top to bottom: a &ldquo;Server voices&rdquo; card with a connection status row and a re-check button; one section per language (Deutsch, English) listing Apple Premium voices, bundled Piper voices and server voices in a single list, each row with a radio circle, a name, a caption naming the engine and a play button; a &ldquo;Voice output&rdquo; toggle, &ldquo;Detect language per event&rdquo; (on by default); and a closing note on where each voice kind comes from. Tapping a row selects that voice at once; the selected voice decides the engine, so there is no separate engine picker. Apple voices appear only in the Premium tier. On the simulator used here none is installed, and the Piper voices show as disabled rows labelled &ldquo;models not installed&rdquo; (the screen&rsquo;s own note says Piper voices ship with the app; this development build has no models). Because of that, no selected-row state could be captured.</p>
+    <p class="cta">Primary action: <b>a voice row</b> → the voice is stored for that language and takes effect on the next utterance</p>
+    <div class="branch">If no server is saved → the status reads &ldquo;Server unreachable&rdquo; and a line below it reads &ldquo;Server voices could not be loaded: Server-URL oder Bearer fehlt — siehe Einstellungen → Server.&rdquo; (German, in the English UI), with <b>Try again</b>.</div>
+    <div class="branch">If the server answers but the voice catalogue does not load (the stub has no such route) → &ldquo;Status unknown&rdquo; with &ldquo;Server voices could not be loaded: Server 404.&rdquo; and <b>Try again</b>. If the server rejects the token → &ldquo;Bearer invalid&rdquo;. If the server is down → &ldquo;Server unreachable&rdquo; with &ldquo;Netzwerk-Fehler: Could not connect to the server.&rdquo; Not captured: Connected, Unreachable (voice service down) and Not configured, which need a real server health entry for the voice service, and the server voice rows themselves.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.11/06-voices-no-server-en-light.png">no server saved</a> · <a href="../screenshots/VD-1.11/07-voices-no-server-scrolled-en-light.png">scrolled: toggle and note</a> · <a href="../screenshots/VD-1.11/08-voices-status-unknown-catalog-404-en-light.png">status unknown, catalogue 404</a> · <a href="../screenshots/VD-1.11/09-voices-bearer-invalid-en-light.png">bearer invalid</a> · <a href="../screenshots/VD-1.11/10-voices-server-down-en-light.png">server down, light</a> · <a href="../screenshots/VD-1.11/10-voices-server-down-en-dark.png">server down, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">4</span><span class="step-t">Voices: preview a voice</span>
+    <p class="step-d">Each voice row ends in a play button. It speaks a one-line sample (German or English) with that row&rsquo;s voice, whatever voice is currently selected. While it speaks, a small spinner replaces the play glyph and the button is disabled. Apple previews hold the spinner for a fixed 2.5 seconds. The button of an unavailable Piper voice is greyed out and disabled. Preview was not captured: the simulator has no installed voice that can speak.</p>
+    <p class="cta">Primary action: <b>play button</b> → the sample is spoken; the spinner shows while it plays</p>
+  </li>
+  <li>
+    <span class="step-n">5</span><span class="step-t">Dialog model: Apple or Gemma</span>
+    <p class="step-d">One &ldquo;Model&rdquo; card with a two-segment control, Apple (default) and Gemma, and a blurb under it. Apple: &ldquo;always available and fast — German works but is limited&rdquo;. Gemma: stronger German, about 5 GB downloaded once, runs on-device, falls back to Apple automatically. The choice is stored the moment the segment is tapped, even though nothing is downloaded yet.</p>
+    <p class="cta">Primary action: <b>Gemma</b> segment → a second card, &ldquo;Gemma model&rdquo;, appears under the Model card</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.11/11-dialog-model-apple-en-light.png">Apple selected</a> · <a href="../screenshots/VD-1.11/12-dialog-model-gemma-idle-en-light.png">Gemma selected, not downloaded, light</a> · <a href="../screenshots/VD-1.11/12-dialog-model-gemma-idle-en-dark.png">Gemma selected, dark</a></p>
+  </li>
+  <li>
+    <span class="step-n">6</span><span class="step-t">Dialog model: download the Gemma model</span>
+    <p class="step-d">The Gemma card has a status icon, a status text and, depending on state, one button. Idle: dashed circle, &ldquo;Not downloaded yet…keep this page open and the phone unlocked&rdquo;, button <b>Load model (~5 GB)</b>. Loading: &ldquo;Preparing download…&rdquo; with a spinner until the file sizes are known, then a progress bar with &ldquo;120 MB of 5.0 GB downloaded (2 %)&rdquo;. Stalled (no progress for over a minute): warning colour and a <b>Stalled — tap to retry</b> button. Loaded: green check, &ldquo;Gemma is active and ready for the next walkthrough.&rdquo;, no button. Failed: red text for connection lost, offline, timeout or any other error, each ending &ldquo;Until then, the Apple model takes over.&rdquo;, and the Load model button again. The screen stays awake during the download, which pauses when the app is in the background and re-attaches if the user leaves the page and comes back. There is no cancel button. Only the idle state could be captured: on the simulator, tapping Load model ends the app right after it opens a Metal simulator connection (the app log shows nothing after that; MLX needs the GPU, which the simulator lacks), so the other states are described from <code>DialogModelSettingsView.swift</code> and need a physical device.</p>
+    <p class="cta">Primary action: <b>Load model (~5 GB)</b> → download and load start, state becomes Loading</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.11/12-dialog-model-gemma-idle-en-light.png">idle state, light</a> · <a href="../screenshots/VD-1.11/12-dialog-model-gemma-idle-en-dark.png">idle state, dark</a> (the only state of this card that could be captured)</p>
+    <div class="branch">If the download fails → the failure text appears in red and the walkthrough keeps using the Apple model (<code>ChainDialogLLM</code> falls back on any model error).</div>
+  </li>
+  <li>
+    <span class="step-n">7</span><span class="step-t">Leave the screen</span>
+    <p class="step-d">The three screens hide the navigation bar and draw their own title (<code>FlowHeader</code>), which has no back button here. Re-tapping the More tab returns to the list (checked). An edge swipe from the left did not go back in two attempts with the simulator tool; whether it works with a finger on a device was not verified. Nothing needs saving, because every choice was already stored.</p>
+    <p class="cta">Primary action: <b>More tab</b> (tap again) → the More list</p>
+  </li>
+</ol>
+
+<h3>Screen inventory</h3>
+<div class="overflow"><table>
+  <tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States (empty/loading/error)</th></tr>
+  <tr><td>More</td><td>Hub for the secondary settings screens</td><td>A row (Voices, Dialog model, Language)</td><td>Static list, so no empty, loading or error state. Rows show no current value.</td></tr>
+  <tr><td>Language</td><td>App, recording and response language</td><td>A picker row</td><td>Static, so no empty, loading or error state. Choosing Deutsch as app language replaces the screen with the German More list.</td></tr>
+  <tr><td>Voices</td><td>Choose a voice per language, check server voices, preview, toggle per-event language detection</td><td>A voice row</td><td><b>Empty:</b> the text &ldquo;No voices available…&rdquo; exists but cannot appear, because the Piper list is built in and never empty. Piper voices with missing models are disabled rows with &ldquo;models not installed&rdquo;. <b>Loading:</b> no indicator for the status check (it reads &ldquo;Status unknown&rdquo; until it answers) or the catalogue fetch (Try again is only disabled); previews show a spinner on the play button. <b>Error:</b> status Server unreachable / Status unknown / Bearer invalid (captured), Connected / Unreachable / Not configured (not captured), plus a catalogue error line and Try again. Catalogue errors are missing server settings, 401 (the text names the server&rsquo;s internal setting <code>IOS_BEARER_TOKEN</code>), 503, timeout, no HTTP status, other status and network failure, all in German, with the HTTP status inline.</td></tr>
+  <tr><td>Dialog model</td><td>Choose the on-device dialog model and pre-download Gemma</td><td>The Apple / Gemma segment, then Load model</td><td><b>Empty:</b> none. <b>Loading:</b> Preparing download… spinner, then a determinate bar with byte counter; stalled after over a minute without progress, with a retry button. <b>Error:</b> four red failure texts (connection lost, offline, timeout, other) with the Load model button. Only Apple selected and Gemma idle were captured; the rest is device-only.</td></tr>
+</table></div>
+
+<h3>Anti-pattern audit</h3>
+<p class="meta">Baseline card: no screen, state or step is added or changed, so the audit describes the journey as it is today. FAIL and WARN rows below are existing behaviour, out of scope here and not fixed by VD-1.11. ADRs and DESIGN.md contain no rule on settings navigation, so no row is N/A.</p>
+<div class="overflow"><table>
+  <tr><th>Check (from skill)</th><th>Verdict</th><th>Note</th></tr>
+  <tr><td>flow-empty-states: &ldquo;Same visual for true-empty and failed-fetch&rdquo;</td><td class="fail">FAIL</td><td>Voices: with no server saved the status reads &ldquo;Server unreachable&rdquo;, the same as a real connection failure (screenshots 06 and 10). Nothing says the server was never set up except a German error line. Out of scope for this card: follow-up.</td></tr>
+  <tr><td>flow-empty-states: &ldquo;Infinite indeterminate spinner on long jobs&rdquo;</td><td class="warn">WARN</td><td>Dialog model: the 5 GB download is not an endless spinner (determinate bar, byte counter, stall warning), but it has no cancel button and it pauses in the background, so the user has to keep the page open. From code; device-only.</td></tr>
+  <tr><td>flow-empty-states: the other 15 rows</td><td class="pass">PASS 15</td><td>&ldquo;No data&rdquo; with no action (the one empty text, &ldquo;No voices available…&rdquo;, has no button but cannot appear, because the Piper list is static); Optimistic update reverting silently (no optimistic update fails here; a stored voice that is no longer installed is dropped without a message, see the parked items); Blank white screen while loading; Spinner for a full content page; Skeleton geometry ≠ final layout; Indicator flashes on an 80ms load; Full-screen blocking spinner for one widget; First-use empty that only describes the feature; Beginner onboarding copy on a filtered no-results view; Optimistic UI on payments/destructive actions; Shimmer ignoring reduced-motion; Refresh that blanks existing content; Per-element desynchronized shimmer; One items.length === 0 branch for all four states; Empty state hidden behind the fold on mobile. None of these exists on the journey&rsquo;s screens.</td></tr>
+  <tr><td>flow-settings: &ldquo;Settings organized by internal team or service names&rdquo;</td><td class="warn">WARN</td><td>The More list is flat (12 rows, no groups) and splits &ldquo;Language &amp; voice&rdquo; (SPEC &sect;12.1) over three rows. &ldquo;Dialog model&rdquo; and the segments &ldquo;Apple&rdquo; / &ldquo;Gemma&rdquo; use implementation names; the benefit (better German) is only in the blurb.</td></tr>
+  <tr><td>flow-settings: &ldquo;Danger zone rows mixed into the general list&rdquo;</td><td class="warn">WARN</td><td>&ldquo;Danger zone&rdquo; is the last row of the same list as Language and Voices, right after Diagnostics. The destructive actions are on their own screen behind it, so no destructive action sits next to a routine one.</td></tr>
+  <tr><td>flow-settings: the other 18 rows</td><td class="pass">PASS 18</td><td>No account, email, password, 2FA, session, notification, export or deletion controls exist on this journey. Every control applies at once (no mixed auto-save and Save button, no unsaved changes to lose), the list is below the size where search is needed, and the unavailable Piper voices stay visible and disabled with a reason.</td></tr>
+  <tr><td>flow-forms: &ldquo;Error: &quot;Invalid input&quot;&rdquo;</td><td class="warn">WARN</td><td>Voices: the catalogue error names the machine&rsquo;s problem, &ldquo;Server 404.&rdquo; or &ldquo;Netzwerk-Fehler: …&rdquo;, in German on an English screen, and gives only Try again. Kept: Try again is a real next step. See the parked items.</td></tr>
+  <tr><td>flow-forms: &ldquo;Critical instructions hidden in tooltips&rdquo;</td><td class="warn">WARN</td><td>Voices: the only explanation of why no Apple voices are listed (&ldquo;Apple Premium voices need a one-time download in iOS Settings&rdquo;) is the last card, below the fold (screenshot 07). It is visible text, not a tooltip.</td></tr>
+  <tr><td>flow-forms: the other 20 rows</td><td class="pass">PASS 20</td><td>The journey has no text fields: choices are inline pickers (no dropdown for 2–4 options), a segmented control and a toggle. So no placeholder labels, keystroke validation, cleared forms, wizard steps, required-field asterisks, reset buttons, CAPTCHA or success page exist. Disabled Piper rows say why in their caption.</td></tr>
+</table></div>
+
+<h2>Open questions &amp; parked items</h2>
+<ul>
+  <li><b>Not configured looks like unreachable.</b> The Voices status maps a missing server to &ldquo;Server unreachable&rdquo; (the FAIL above). <code>ServerVoiceAvailability</code> has a &ldquo;Not configured&rdquo; case, but it only means the server has no voice service configured.</li>
+  <li><b>German text in the English UI, and the reverse.</b> The catalogue errors in <code>VoiceCatalogClient</code> are hard-coded German; the Piper captions read &ldquo;Deutsch · neuronal, lokal&rdquo; and &ldquo;American · neuronal, lokal&rdquo;. In German mode the More rows &ldquo;Lock screen&rdquo; and &ldquo;Diagnostics&rdquo; stay English (screenshot 04). CODING_STANDARDS.md asks for all UI strings through the string catalog in both languages.</li>
+  <li><b>No back control.</b> The three screens (and the other More screens) show no back button; the only confirmed way out is tapping the More tab again. Needs a check on a device.</li>
+  <li><b>Language switch drops the user on the More list.</b> Picking Deutsch or System for the app language re-renders the app and leaves the Language screen, so the user does not see their choice confirmed where they made it. There is also no explicit English option for the app language (System or Deutsch only, as SPEC &sect;12.1 says), so a user whose iPhone is set to German cannot force English.</li>
+  <li><b>More rows show no current value</b> (flow-settings: &ldquo;Language — English&rdquo; at rest), so the user opens each screen to see the language, voice or model in use.</li>
+  <li><b>Retry wording.</b> The stalled text says to tap &ldquo;Retry&rdquo; while the button reads &ldquo;Stalled — tap to retry&rdquo;. The connection-lost text says to tap &ldquo;Load model&rdquo; while the button reads &ldquo;Load model (~5 GB)&rdquo;. From code.</li>
+  <li><b>No visible progress on re-check.</b> The ↻ button and Try again give no feedback while the server is being asked; the status keeps reading &ldquo;Status unknown&rdquo; until the answer arrives.</li>
+  <li><b>Voices disappear without a word.</b> From code: <code>VoicePreferences.selectedVoiceID</code> deletes a stored voice that is no longer installed (an Apple voice removed in iOS Settings, a Piper voice dropped from the app), so the row just loses its checkmark. The unreachable &ldquo;No voices available…&rdquo; text also has no button, only instructions.</li>
+  <li><b>Not captured, and why.</b> Voice selection, voice preview and server voice rows (no speakable voice on the simulator, no voice catalogue on the stub); Connected / Unreachable / Not configured status (the stub reports no voice-service health); Gemma loading, stalled, loaded and failed (the app ends on the simulator). These were described from the source and need a device and a real server.</li>
+</ul>
+
+<footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns proven by shipped products, audited against each skill's anti-pattern list.</footer>
+
+</body>
+</html>
