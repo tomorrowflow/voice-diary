@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Diary — User Flow Report</title>
+<style>
+  :root{--ink:#111;--muted:#666;--line:#ddd;--accent:#0b5fff;--ok:#0a7d33;--warn:#b45309;--bad:#b91c1c;--bg:#fafafa;--card:#fff}
+  *{box-sizing:border-box;margin:0}
+  body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:-.02em}
+  h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+  h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}
+  .meta{color:var(--muted);font-size:14px;margin:6px 0 4px}
+  .skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+  .chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+  .flow{list-style:none;padding:0;margin:16px 0}
+  .flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}
+  .flow>li+li{margin-top:34px}
+  .flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}
+  .flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}
+  .step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}
+  .step-t{font-weight:650}
+  .step-d{color:var(--muted);font-size:14px;margin-top:6px}
+  .cta{font-size:13px;margin-top:8px}
+  .cta b{color:var(--ok)}
+  .branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}
+  th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.fail{color:var(--bad);font-weight:650}
+  .overflow{overflow-x:auto}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<h1>Voice Diary — User Flow Report</h1>
+<p class="meta">2026-12-30 · Mehr → Permissions, Wake word or Lock screen, as the iPhone app does it today (baseline, nothing fixed)</p>
+<div class="skills">
+  <span class="chip">flow-permissions</span>
+  <span class="chip">flow-settings</span>
+  <span class="chip">flow-forms</span>
+</div>
+
+<h2>Summary</h2>
+<p>This report documents how a user reviews microphone and speech-recognition access and changes the capture preferences today. The journey starts on the More tab and leads into three sibling screens: Permissions (status plus a request or Settings button per permission), Wake word (an on/off switch, the on-device dictation status per language and a Test button) and Lock screen (one switch). Every switch applies at once; there is no Save button. The code of these screens was last touched by IOS-A29 (the permission button logic) and IOS-A28 (the wake-word availability logic), both refactors that moved logic into testable types; the last change to what the user sees on Permissions was UX-6a (first-run permission priming and Permissions copy), and the Lock screen and Wake word screens have not changed visibly since the June 2026 copy sweep and Live Activity work. This baseline card, VD-1.12, changes no app code. The audit checks 60 anti-patterns, one row each, and finds one FAIL, the Wake word screen showing &ldquo;Wake word is on&rdquo; with both languages at &ldquo;No permission&rdquo; after speech recognition was denied, and three WARNs. All screenshots are real simulator captures (iPhone 17, iOS 27.2 simulator, English unless the file name says <code>de</code>). Not captured, and named under &ldquo;Open questions &amp; parked items&rdquo;: the speech &ldquo;Restricted&rdquo; state, the Wake word screen with no dictation asset at all, and anything that only a physical iPhone shows (what the two switches change).</p>
+
+<h2>Flow: Configure capture</h2>
+<p class="meta">Pattern source: flow-permissions (priming and denial recovery), flow-settings (instant-apply switches in a grouped list) · Entry point: the fourth tab of the bottom tab bar, <b>More</b> (German: <b>Mehr</b>)</p>
+
+<h3>Steps</h3>
+<ol class="flow">
+  <li>
+    <span class="step-n">1</span><span class="step-t">More: pick a capture row</span>
+    <p class="step-d">The More tab shows one list of 12 rows with an icon, a label and a chevron: Sections, Order, Event filter, Voices, Dialog model, Language, Permissions, Wake word, Lock screen, Server, Diagnostics, Danger zone. The rows are not grouped and show no current value: no permission status, no on/off. A denied permission puts no badge on the Permissions row. The three rows of this journey are 7th, 8th and 9th. The last row, Danger zone, sits partly under the floating tab bar. In German the row labels are mostly translated, but Lock screen and Diagnostics stay English. SPEC &sect;14 names Mehr → Permissions as the way back in for microphone and speech recognition; SPEC &sect;12.1 lists neither the Wake word nor the Lock screen setting.</p>
+    <p class="cta">Primary action: <b>Permissions</b>, <b>Wake word</b> or <b>Lock screen</b> → the matching screen, pushed onto the More tab&rsquo;s navigation stack</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/01-more-list-en-light.png">More list, light</a> · <a href="../screenshots/VD-1.12/01-more-list-en-dark.png">More list, dark</a> · <a href="../screenshots/VD-1.12/18-more-list-de-light.png">Mehr list, German</a></p>
+  </li>
+  <li>
+    <span class="step-n">2</span><span class="step-t">Permissions: read the status</span>
+    <p class="step-d">Two cards, Microphone and Speech recognition. Each has an icon, a title, a status pill, a description of what stops working without it, and one full-width button. Pill: &ldquo;Not requested yet&rdquo; (grey), &ldquo;Allowed&rdquo; (green), &ldquo;Denied&rdquo; (orange); speech can also read &ldquo;Restricted&rdquo; (orange). The button follows the status: <b>Request access</b> (filled) when nothing was asked, <b>Already granted</b> (outline, disabled) when allowed, <b>Change in iOS Settings</b> (outline) when denied or restricted. Below the cards a text button reads &ldquo;If no prompt appears: change in iOS Settings&rdquo; and is always there. There is no Notifications card, although first-run priming asks for notifications too, and there is no back button on the screen. The status is read when the screen appears; the code has no refresh for a return from iOS Settings (not checked on a device). On the German UI the title (&ldquo;Berechtigungen&rdquo;) and the footnote are German, while both cards stay English (screenshot 19).</p>
+    <p class="cta">Primary action: <b>Request access</b> on the card whose status reads &ldquo;Not requested yet&rdquo; → the system dialog for that permission (step 3)</p>
+    <div class="branch">If the permission is Allowed → <b>Already granted</b> is disabled and nothing else happens. If it is Denied → the button opens iOS Settings (step 4). Both cards were captured Not requested yet, Allowed, and Denied (mic and speech), in the mixed combinations too.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/02-permissions-not-requested-en-light.png">both not requested, light</a> · <a href="../screenshots/VD-1.12/02-permissions-not-requested-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/14-permissions-mic-allowed-speech-not-requested-en-light.png">mic allowed, speech not requested</a> · <a href="../screenshots/VD-1.12/16-permissions-both-allowed-en-light.png">both allowed, light</a> · <a href="../screenshots/VD-1.12/16-permissions-both-allowed-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/22-permissions-mic-not-requested-speech-denied-en-light.png">mic not requested, speech denied</a> · <a href="../screenshots/VD-1.12/23-permissions-mic-allowed-speech-denied-en-light.png">mic allowed, speech denied, light</a> · <a href="../screenshots/VD-1.12/23-permissions-mic-allowed-speech-denied-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/19-permissions-both-allowed-de-light.png">Berechtigungen, German</a></p>
+  </li>
+  <li>
+    <span class="step-n">3</span><span class="step-t">Permissions: ask for access</span>
+    <p class="step-d">Tapping Request access raises the system dialog for that permission only, never two at once. Microphone: &ldquo;Allow &lsquo;Voice Diary&rsquo; to access your microphone?&rdquo; with the app&rsquo;s sentence &ldquo;Voice Diary records your speech so you can reflect on the day chronologically.&rdquo; Speech recognition: Apple&rsquo;s sentence &ldquo;Speech data from this app will be sent to Apple to process your requests. This will also help Apple improve its speech recognition technology.&rdquo; followed by the app&rsquo;s own &ldquo;Voice Diary recognises commands like &lsquo;next&rsquo; or &lsquo;done&rsquo; on-device &hellip; Nothing is sent to Apple.&rdquo;, two sentences that contradict each other in one dialog. While the request is open the card&rsquo;s button is a disabled spinner (hidden by the dialog). Allow turns the pill green and the button to Already granted; Don&rsquo;t Allow turns the pill orange and the button to Change in iOS Settings. Each card has the explaining description above its button, so the dialog is not the first the user hears of why.</p>
+    <p class="cta">Primary action: <b>Allow</b> or <b>Don&rsquo;t Allow</b> in the system dialog → the card shows the new status in place; the user stays on the screen</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/03-permissions-mic-system-prompt-en-light.png">microphone dialog</a> · <a href="../screenshots/VD-1.12/04-permissions-mic-denied-speech-not-requested-en-light.png">after Don&rsquo;t Allow, light</a> · <a href="../screenshots/VD-1.12/04-permissions-mic-denied-speech-not-requested-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/15-permissions-speech-system-prompt-en-light.png">speech recognition dialog</a></p>
+  </li>
+  <li>
+    <span class="step-n">4</span><span class="step-t">Permissions: get back from a denial</span>
+    <p class="step-d">iOS shows each dialog once, so after Don&rsquo;t Allow the card&rsquo;s button becomes <b>Change in iOS Settings</b>; the footnote button does the same. Both open the Settings app through <code>UIApplication.openSettingsURLString</code>. On the simulator this landed on the Settings root (not the app&rsquo;s own page) with a &ldquo;Voice Diary&rdquo; link in the status bar; that link returned to the Permissions screen as it was left. On a device the call goes to the app&rsquo;s page; that was not checked here. Neither the button nor the screen says which toggle the user will find there. After a change in Settings the card shows the new status only once the screen is opened again (code reading; the simulator&rsquo;s Settings has no page for the app, so the round trip could not be driven).</p>
+    <p class="cta">Primary action: <b>Change in iOS Settings</b> → the iOS Settings app</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/05-permissions-change-in-ios-settings-opens-settings-app-en-light.png">iOS Settings after the tap</a> · <a href="../screenshots/VD-1.12/04-permissions-mic-denied-speech-not-requested-en-light.png">the denied card that offers it</a></p>
+  </li>
+  <li>
+    <span class="step-n">5</span><span class="step-t">Wake word: switch it on or off and read the language status</span>
+    <p class="step-d">Top to bottom: an &ldquo;Enable wake word&rdquo; card with a switch (on by default) and a caption that follows the state: &ldquo;Wake word is on. During an event, after 3 s of silence a listening window opens: &ldquo;next&rdquo; / &ldquo;weiter&rdquo; → next event, &ldquo;done&rdquo; / &ldquo;fertig&rdquo; → end the walkthrough.&rdquo; or &ldquo;Wake word is off. Keep tapping the arrow at the bottom right to step through events.&rdquo;; an &ldquo;On-device recognition&rdquo; card with one row per language (German, English), each with a pill, and a paragraph on Apple&rsquo;s dictation asset; a &ldquo;Download asset&rdquo; card with five numbered instructions; then a Test button and an Open iOS Settings button, both below the fold on an iPhone 17 (the Test button is half under the tab bar). The switch applies at once and is kept across a relaunch (checked). Before any Test the pills show the live asset flag: &ldquo;Installed&rdquo; (green) or &ldquo;Downloading&rdquo; (orange). On the simulator German read &ldquo;Downloading&rdquo; and English &ldquo;Installed&rdquo; at first. In the dark theme the on switch is a white pill with a white knob, so the knob is not visible; the off switch reads clearly. On the German UI the card titles and the dictation paragraph are German, while the language names, the pills, the caption and the five steps stay English (screenshot 20).</p>
+    <p class="cta">Primary action: <b>Enable wake word</b> switch → stored at once; the caption changes</p>
+    <div class="branch">If neither language has an on-device asset → the switch is disabled and shown off, and the caption reads &ldquo;No dictation asset installed yet — wake word can&rsquo;t be enabled. Follow the steps below and tap &ldquo;Test&rdquo;.&rdquo; (code reading; this simulator always had at least the English asset, so it could not be captured).</div>
+    <div class="branch">If speech recognition is denied → nothing on this screen changes: the switch stays on, the caption still says &ldquo;Wake word is on.&rdquo; and the pills show the asset flags or, after a Test, &ldquo;No permission&rdquo; (screenshots 10 and 11). The only pointer to a fix is the generic Open iOS Settings button below the fold.</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/06-wakeword-default-en-light.png">default, light</a> · <a href="../screenshots/VD-1.12/06-wakeword-default-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/07-wakeword-scrolled-test-and-settings-buttons-en-light.png">scrolled: Test and Open iOS Settings</a> · <a href="../screenshots/VD-1.12/10-wakeword-speech-denied-toggle-still-on-en-light.png">speech denied, switch still on, light</a> · <a href="../screenshots/VD-1.12/10-wakeword-speech-denied-toggle-still-on-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/11-wakeword-toggled-off-speech-denied-en-light.png">switched off, light</a> · <a href="../screenshots/VD-1.12/11-wakeword-toggled-off-speech-denied-en-dark.png">dark</a> · <a href="../screenshots/VD-1.12/20-wakeword-de-light.png">Wake-Word, German</a></p>
+  </li>
+  <li>
+    <span class="step-n">6</span><span class="step-t">Wake word: test the dictation asset</span>
+    <p class="step-d">Test runs a real on-device recognition probe for German, then English (up to 5 s each, so up to about 10 s), because the live flag can be stale. First it asks for speech-recognition access: with that never answered, the system dialog appears from the Test button, over the button&rsquo;s &ldquo;Testing…&rdquo; spinner (screenshot 8). The Wake word screen does not say beforehand that Test needs speech recognition. After Don&rsquo;t Allow both languages read &ldquo;No permission&rdquo; (red). With access allowed the probe finished in under a second here and both languages read &ldquo;Installed&rdquo;; German had said &ldquo;Downloading&rdquo; before, so the live flag was stale. The probe result replaces the live pill until the screen is left. Other outcomes, from the code and not seen here: &ldquo;Not installed&rdquo;, &ldquo;Unavailable&rdquo; and &ldquo;Test timed out&rdquo; (all orange). A Test that finds neither language installed, with both live flags false, also switches the wake word off (code reading).</p>
+    <p class="cta">Primary action: <b>Test</b> → pills show the probe result per language</p>
+    <div class="branch">If the dialog appears and the user taps Don&rsquo;t Allow → &ldquo;No permission&rdquo; on both rows and the switch above is unchanged (see step 5).</div>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/08-wakeword-test-speech-system-prompt-en-light.png">dialog over &ldquo;Testing…&rdquo;</a> · <a href="../screenshots/VD-1.12/09-wakeword-test-result-speech-denied-en-light.png">result, speech denied</a> · <a href="../screenshots/VD-1.12/17-wakeword-test-result-both-installed-en-light.png">result, both installed</a></p>
+  </li>
+  <li>
+    <span class="step-n">7</span><span class="step-t">Lock screen: show a paused session</span>
+    <p class="step-d">One card: a pause icon, &ldquo;Show paused session&rdquo;, a switch (off by default) and a caption that follows the state. Off: &ldquo;Pausing hides the lock-screen banner and Dynamic Island. They re-appear automatically when you resume.&rdquo; On: &ldquo;While paused, the lock screen and Dynamic Island keep showing a frozen banner so you can jump straight back into the session.&rdquo; The switch applies at once and is kept across a relaunch (checked). The rest of the screen is empty. What the switch does to a paused session needs a physical iPhone with a Live Activity and is not shown here. In the dark theme the on switch has the same invisible knob as on Wake word. On the German UI the whole screen stays English, title included (screenshot 21).</p>
+    <p class="cta">Primary action: <b>Show paused session</b> switch → stored at once; the caption changes</p>
+    <p class="cta">Screenshots: <a href="../screenshots/VD-1.12/12-lockscreen-default-off-en-light.png">off, light</a> · <a href="../screenshots/VD-1.12/12-lockscreen-default-off-en-dark.png">off, dark</a> · <a href="../screenshots/VD-1.12/13-lockscreen-toggled-on-en-light.png">on, light</a> · <a href="../screenshots/VD-1.12/13-lockscreen-toggled-on-en-dark.png">on, dark</a> · <a href="../screenshots/VD-1.12/21-lockscreen-on-de-light.png">German UI</a></p>
+  </li>
+  <li>
+    <span class="step-n">8</span><span class="step-t">Leave the screen</span>
+    <p class="step-d">The three screens hide the navigation bar and draw their own title (<code>FlowHeader</code>), which has no back button. Tapping the More tab again returns to the More list (checked many times). An edge swipe from the left was not tried. Nothing needs saving, because every switch was stored when it was flipped and the permission status lives in the system.</p>
+    <p class="cta">Primary action: <b>More tab</b> (tap again) → the More list</p>
+  </li>
+</ol>
+
+<h3>Screen inventory</h3>
+<div class="overflow"><table>
+  <tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States (empty/loading/error)</th></tr>
+  <tr><td>More</td><td>Hub for the secondary settings screens</td><td>A row (Permissions, Wake word, Lock screen)</td><td>Static list, so no empty, loading or error state. Rows show no current value and no attention badge.</td></tr>
+  <tr><td>Permissions</td><td>Review microphone and speech-recognition access; ask again or go to iOS Settings</td><td>Request access</td><td><b>Empty:</b> none. <b>Loading:</b> a request in flight turns the card&rsquo;s button into a disabled spinner, hidden behind the system dialog (code reading; the dialogs are captured). <b>Error:</b> no error message exists; a refusal is a status: &ldquo;Denied&rdquo; with Change in iOS Settings (captured for both permissions), and &ldquo;Restricted&rdquo; for speech only (not captured: needs Screen Time or an MDM profile). Status pills captured: Not requested yet, Allowed, Denied.</td></tr>
+  <tr><td>Wake word</td><td>Switch the listening window on or off, see whether Apple&rsquo;s dictation asset is installed per language, test it</td><td>The Enable wake word switch, or Test</td><td><b>Empty:</b> neither language has an asset: the switch is disabled with an explaining caption (not captured: the simulator had an asset). <b>Loading:</b> Test shows &ldquo;Testing…&rdquo; with a spinner for up to about 10 s (captured behind the dialog; the probe itself took under a second with access allowed). Before a Test the pill &ldquo;Downloading&rdquo; stands for any missing asset. <b>Error:</b> pills No permission (captured), Not installed, Unavailable and Test timed out (not captured).</td></tr>
+  <tr><td>Lock screen</td><td>Choose whether a paused session stays on the lock screen and in the Dynamic Island</td><td>The Show paused session switch</td><td>Static, so no empty, loading or error state.</td></tr>
+  <tr><td>System dialogs (iOS)</td><td>Microphone and speech-recognition permission</td><td>Allow</td><td>One dialog per permission, shown once; captured for both.</td></tr>
+  <tr><td>iOS Settings (outside the app)</td><td>Where a denied permission is turned back on</td><td>The app&rsquo;s permission switch</td><td>On the simulator the Settings root opens; the app&rsquo;s page was not reached.</td></tr>
+</table></div>
+
+<h3>Anti-pattern audit</h3>
+<p class="meta">Baseline card: no screen, state or step is added or changed, so the audit describes the journey as it is today. All 60 anti-patterns of the three skills are listed one per row, each skill in its own order: 1 FAIL, 3 WARN, 56 PASS. FAIL and WARN rows are existing behaviour, out of scope here and not fixed by VD-1.12. ADRs and DESIGN.md contain no rule on permissions or settings, so no row is N/A. A PASS on a pattern whose feature does not exist on this journey says so. The three skills are written for web and account products: the journey has no text field, form, account or notification, so most forms and settings rows pass because the feature is absent.</p>
+<div class="overflow"><table>
+  <tr><th>Check (from skill)</th><th>Verdict</th><th>Note</th></tr>
+  <tr><td>flow-permissions: &ldquo;OS permission dialog on first launch&rdquo;</td><td class="pass">PASS</td><td>No dialog at launch: the app opened on the Evening tab with no prompt, and each dialog on this journey comes from a tap (SPEC &sect;14).</td></tr>
+  <tr><td>flow-permissions: &ldquo;Firing the OS dialog with no priming (push, location)&rdquo;</td><td class="warn">WARN</td><td>Permissions: each Request access button sits under a card that says what breaks without the permission (PASS there). Wake word → Test: with speech recognition never asked, the speech dialog appears from a button labelled Test, on a screen that does not mention speech recognition (screenshot 8). Kept as a WARN: first-run priming has normally answered it already, and the Permissions screen explains it.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Soft-prompt refusal labeled &quot;No&quot; / &quot;Don't allow&quot;&rdquo;</td><td class="pass">PASS</td><td>No soft prompt on this journey; the user enters the Permissions screen on purpose and leaves by any tab. The first-run priming screen is another journey.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Re-priming every session after &quot;Not now&quot;&rdquo;</td><td class="pass">PASS</td><td>Nothing re-asks by itself; a dialog appears only after a tap.</td></tr>
+  <tr><td>flow-permissions: &ldquo;&quot;Enable notifications to continue&quot; wall&rdquo;</td><td class="pass">PASS</td><td>No gate. The speech card says &ldquo;Without this, wake-word detection in the walkthrough is off; tapping still works.&rdquo; Microphone is the one permission recording cannot do without, and the card says so.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Promo pushes through the transactional channel&rdquo;</td><td class="pass">PASS</td><td>No notifications on this journey, and none are promotional.</td></tr>
+  <tr><td>flow-permissions: &ldquo;&quot;We miss you 😢&quot; content-free win-backs&rdquo;</td><td class="pass">PASS</td><td>None exist.</td></tr>
+  <tr><td>flow-permissions: &ldquo;One master notification toggle&rdquo;</td><td class="pass">PASS</td><td>No notification settings on this journey (see the parked item on the missing Notifications card).</td></tr>
+  <tr><td>flow-permissions: &ldquo;Ignoring quiet hours / timezones&rdquo;</td><td class="pass">PASS</td><td>No notifications are sent on this journey.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Denial → silently broken feature&rdquo;</td><td class="fail">FAIL</td><td>Wake word: with speech recognition denied the switch still reads on and the caption still says &ldquo;Wake word is on.&rdquo; while both languages read &ldquo;No permission&rdquo; (screenshot 10). The switch is gated only on the dictation-asset flags (<code>WakeWordSettingsView.swift:94</code>), never on speech access. Nothing on the screen says speech recognition is denied or links to Permissions; only the generic Open iOS Settings button below the fold. Before a Test the pills do not show the denial at all. Permissions itself handles denial well: Denied plus Change in iOS Settings. Out of scope for this card: follow-up.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Asking for contacts/location &quot;for later use&quot;&rdquo;</td><td class="pass">PASS</td><td>No contacts or location on the journey.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Requesting &quot;Always&quot; location upfront&rdquo;</td><td class="pass">PASS</td><td>No location.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Badge that never clears&rdquo;</td><td class="pass">PASS</td><td>No badges anywhere on the journey (parked item: a denied permission has none either).</td></tr>
+  <tr><td>flow-permissions: &ldquo;Measuring dialog-grant rate as success&rdquo;</td><td class="pass">PASS</td><td>Nothing is measured: the app has no telemetry (CLAUDE.md non-negotiables).</td></tr>
+  <tr><td>flow-permissions: &ldquo;Same push to all timezones at HQ time&rdquo;</td><td class="pass">PASS</td><td>No pushes.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Stacking two OS dialogs back-to-back&rdquo;</td><td class="pass">PASS</td><td>On this journey every dialog needs its own tap. (First-run priming raises up to three dialogs from one Continue tap; that is the onboarding journey.)</td></tr>
+  <tr><td>flow-permissions: &ldquo;Notification deep-links to the app home screen&rdquo;</td><td class="pass">PASS</td><td>No notifications on this journey.</td></tr>
+  <tr><td>flow-permissions: &ldquo;Preference changes applied client-side only&rdquo;</td><td class="pass">PASS</td><td>Both preferences are on-device by design; no server holds a setting here.</td></tr>
+  <tr><td>flow-settings: &ldquo;Settings organized by internal team or service names&rdquo;</td><td class="warn">WARN</td><td>The More list is flat: 12 rows in one group, with the three capture rows between Language and Server and no group names (screenshot 1). The labels are user words, but the skill asks for groups of 3 to 7. No row shows its current value or a badge for a denied permission.</td></tr>
+  <tr><td>flow-settings: &ldquo;Delete account only via support email or chat&rdquo;</td><td class="pass">PASS</td><td>No account in the app; the journey has no deletion.</td></tr>
+  <tr><td>flow-settings: &ldquo;&quot;Are you sure?&quot; as the only guard on irreversible delete&rdquo;</td><td class="pass">PASS</td><td>No deletion on the journey (Danger zone is another screen).</td></tr>
+  <tr><td>flow-settings: &ldquo;Type-to-confirm on every minor delete&rdquo;</td><td class="pass">PASS</td><td>No deletion on the journey.</td></tr>
+  <tr><td>flow-settings: &ldquo;Instant email swap on submit&rdquo;</td><td class="pass">PASS</td><td>No email address in the app.</td></tr>
+  <tr><td>flow-settings: &ldquo;Destructive button as dialog default / Enter-triggered&rdquo;</td><td class="pass">PASS</td><td>No destructive action; the only dialogs are system permission dialogs.</td></tr>
+  <tr><td>flow-settings: &ldquo;Mixed auto-save and Save-button on one page&rdquo;</td><td class="pass">PASS</td><td>Every control applies at once; no screen has a Save button.</td></tr>
+  <tr><td>flow-settings: &ldquo;Settings search matching labels only&rdquo;</td><td class="pass">PASS</td><td>There is no search; 12 rows are below the point where search is needed.</td></tr>
+  <tr><td>flow-settings: &ldquo;Offering deletion but burying export&rdquo;</td><td class="pass">PASS</td><td>No deletion or export on the journey.</td></tr>
+  <tr><td>flow-settings: &ldquo;No email on password/email/2FA change&rdquo;</td><td class="pass">PASS</td><td>No password, email or 2FA settings.</td></tr>
+  <tr><td>flow-settings: &ldquo;Danger zone rows mixed into the general list&rdquo;</td><td class="warn">WARN</td><td>&ldquo;Danger zone&rdquo; is the last row of the same list as Permissions, Wake word and Lock screen, and it sits partly under the floating tab bar (screenshots 1 and 18). The destructive actions are on their own screen behind it, so no destructive action sits next to a routine one.</td></tr>
+  <tr><td>flow-settings: &ldquo;Fake deletion (account silently reactivatable forever)&rdquo;</td><td class="pass">PASS</td><td>No account deletion on the journey.</td></tr>
+  <tr><td>flow-settings: &ldquo;Unsaved changes silently discarded on navigation&rdquo;</td><td class="pass">PASS</td><td>Nothing is held unsaved; both switches survived a relaunch.</td></tr>
+  <tr><td>flow-settings: &ldquo;Master notification toggle only&rdquo;</td><td class="pass">PASS</td><td>No notification settings on this journey.</td></tr>
+  <tr><td>flow-settings: &ldquo;Plan-gated settings hidden entirely&rdquo;</td><td class="pass">PASS</td><td>No plans. The Wake word switch stays visible and disabled, with the reason in the caption, when no asset is installed (code reading).</td></tr>
+  <tr><td>flow-settings: &ldquo;Username change with silent link breakage&rdquo;</td><td class="pass">PASS</td><td>No username.</td></tr>
+  <tr><td>flow-settings: &ldquo;Recovery codes shown without a save-confirm&rdquo;</td><td class="pass">PASS</td><td>No 2FA or recovery codes.</td></tr>
+  <tr><td>flow-settings: &ldquo;Sensitive changes without re-auth&rdquo;</td><td class="pass">PASS</td><td>The journey changes capture preferences and sends the user to iOS for permissions; nothing security-critical lives in the app.</td></tr>
+  <tr><td>flow-settings: &ldquo;Workspace delete confused with account delete&rdquo;</td><td class="pass">PASS</td><td>No workspaces or accounts.</td></tr>
+  <tr><td>flow-settings: &ldquo;Every change triggers a confirmation email&rdquo;</td><td class="pass">PASS</td><td>No email; the change itself (switch, caption, pill) is the confirmation.</td></tr>
+  <tr><td>flow-forms: &ldquo;Placeholder text as the only label&rdquo;</td><td class="pass">PASS</td><td>No text field on the journey; every switch and button has a visible label.</td></tr>
+  <tr><td>flow-forms: &ldquo;Validating on first keystroke&rdquo;</td><td class="pass">PASS</td><td>No typed input.</td></tr>
+  <tr><td>flow-forms: &ldquo;Error: &quot;Invalid input&quot;&rdquo;</td><td class="pass">PASS</td><td>No validation errors exist; the Wake word pills name the result (&ldquo;No permission&rdquo;, &ldquo;Not installed&rdquo;, &ldquo;Test timed out&rdquo;).</td></tr>
+  <tr><td>flow-forms: &ldquo;Clearing the form on error&rdquo;</td><td class="pass">PASS</td><td>A refused permission or a failed Test leaves every switch as it was.</td></tr>
+  <tr><td>flow-forms: &ldquo;Back button loses wizard data&rdquo;</td><td class="pass">PASS</td><td>No wizard.</td></tr>
+  <tr><td>flow-forms: &ldquo;Asterisk on every required field&rdquo;</td><td class="pass">PASS</td><td>No fields.</td></tr>
+  <tr><td>flow-forms: &ldquo;Two-column field layout&rdquo;</td><td class="pass">PASS</td><td>One column of full-width cards on all three screens.</td></tr>
+  <tr><td>flow-forms: &ldquo;Disabled submit with no explanation&rdquo;</td><td class="pass">PASS</td><td>The disabled controls explain themselves: &ldquo;Already granted&rdquo; names the state, the disabled Wake word switch has its caption, and Test is disabled only while it runs (&ldquo;Testing…&rdquo;).</td></tr>
+  <tr><td>flow-forms: &ldquo;&quot;Step 3 of 12,&quot; unlabeled dots&rdquo;</td><td class="pass">PASS</td><td>No progress indicator. The five numbered asset instructions are text steps, each with a sentence.</td></tr>
+  <tr><td>flow-forms: &ldquo;Dropdown for 2–4 options&rdquo;</td><td class="pass">PASS</td><td>No dropdowns.</td></tr>
+  <tr><td>flow-forms: &ldquo;Rejecting paste in password/OTP fields&rdquo;</td><td class="pass">PASS</td><td>No such fields.</td></tr>
+  <tr><td>flow-forms: &ldquo;Strict input formats (&quot;no spaces&quot;)&rdquo;</td><td class="pass">PASS</td><td>No typed input.</td></tr>
+  <tr><td>flow-forms: &ldquo;Asking for data you don&rsquo;t use&rdquo;</td><td class="pass">PASS</td><td>Each permission is used: the microphone records, speech recognition feeds the walkthrough&rsquo;s command words.</td></tr>
+  <tr><td>flow-forms: &ldquo;Reset/Clear button beside Submit&rdquo;</td><td class="pass">PASS</td><td>No such button.</td></tr>
+  <tr><td>flow-forms: &ldquo;CAPTCHA before any typing&rdquo;</td><td class="pass">PASS</td><td>No CAPTCHA.</td></tr>
+  <tr><td>flow-forms: &ldquo;Auto-jumping focus between split inputs&rdquo;</td><td class="pass">PASS</td><td>No inputs.</td></tr>
+  <tr><td>flow-forms: &ldquo;Password max length &lt;64 or paste blocked&rdquo;</td><td class="pass">PASS</td><td>No password field.</td></tr>
+  <tr><td>flow-forms: &ldquo;Home-country validation applied globally&rdquo;</td><td class="pass">PASS</td><td>No country-specific input.</td></tr>
+  <tr><td>flow-forms: &ldquo;Critical instructions hidden in tooltips&rdquo;</td><td class="pass">PASS</td><td>Instructions are visible text. (The Wake word instructions sit below the fold; they are not in a tooltip.)</td></tr>
+  <tr><td>flow-forms: &ldquo;&quot;Please select&quot; default that submits&rdquo;</td><td class="pass">PASS</td><td>No selects; both switches have a real default (wake word on, paused session off).</td></tr>
+  <tr><td>flow-forms: &ldquo;Unsaved-changes prompt on an unchanged form&rdquo;</td><td class="pass">PASS</td><td>No prompt of that kind; nothing is held unsaved.</td></tr>
+  <tr><td>flow-forms: &ldquo;Success page with no next step&rdquo;</td><td class="pass">PASS</td><td>No success page exists; each change confirms in place (pill, button label, caption), as the settings pattern wants. (After Allow, or a Test that finds the asset installed while the switch is off, the screen offers no next action such as &ldquo;Turn on wake word&rdquo;; screenshot 17.)</td></tr>
+</table></div>
+
+<h2>Open questions &amp; parked items</h2>
+<ul>
+  <li><b>Wake word ignores a denied speech permission (the FAIL).</b> The switch and caption do not look at speech access, and the language pills read the dictation-asset flag. A user who denied speech recognition sees &ldquo;Wake word is on.&rdquo; and gets no listening window. Decide whether the screen should read the permission (and link to Permissions) or stay asset-only.</li>
+  <li><b>German is only partly there.</b> On the German UI the strings written as <code>String(localized:)</code> showed in English although <code>Localizable.xcstrings</code> holds a German value for several (&ldquo;Already granted&rdquo; → &ldquo;Bereits erlaubt&rdquo;, &ldquo;Installed&rdquo; → &ldquo;Installiert&rdquo;; the catalogue marks these entries <code>stale</code>). Literal <code>Text(&quot;…&quot;)</code> strings were German. &ldquo;Lock screen&rdquo; (row and screen), &ldquo;Show paused session&rdquo;, &ldquo;Diagnostics&rdquo;, &ldquo;Test&rdquo; and &ldquo;No permission&rdquo; have no catalogue entry at all. German is the primary language (CLAUDE.md); the cause of the stale entries was not investigated. Screenshots 18 to 21.</li>
+  <li><b>Pill &ldquo;Downloading&rdquo; is shown for every missing asset.</b> It reads <code>!installed</code> (<code>WakeWordSettingsView.swift:182</code>), so a user who never added German also sees &ldquo;Downloading&rdquo;. On the simulator it was wrong: German read &ldquo;Downloading&rdquo; until Test showed it installed.</li>
+  <li><b>No Notifications card.</b> First-run priming asks for notifications, Permissions only covers microphone and speech recognition, and the More list has no other place for them. Not checked how a denied notification is recovered.</li>
+  <li><b>Stale status after Settings.</b> Permissions reads the status when it appears (<code>PermissionsView.swift:80</code>); Wake word re-reads on returning to the app. Whether iOS restarts the app when a permission is flipped in Settings was not checked, so it is open whether the card can show a stale status.</li>
+  <li><b>Dark theme switches.</b> The on switch on Wake word and Lock screen is a white pill with a white knob (screenshots 10 and 13). DESIGN.md calls dark a first-class target.</li>
+  <li><b>Captions look low in contrast</b> (grey on white, light theme), including the Permissions descriptions. Contrast was not measured.</li>
+  <li><b>Dialog wording.</b> The speech dialog shows Apple&rsquo;s &ldquo;sent to Apple&rdquo; sentence and the app&rsquo;s &ldquo;Nothing is sent to Apple.&rdquo; together (screenshots 8 and 15).</li>
+  <li><b>SPEC &sect;12.1</b> says it lists every field exposed in the app, but Wake word (switch, Test) and Lock screen (switch) are missing from it.</li>
+  <li><b>Not captured:</b> speech &ldquo;Restricted&rdquo;; the Wake word screen with no dictation asset (disabled switch); the pills Not installed, Unavailable and Test timed out; the app&rsquo;s own page in iOS Settings; what the two switches do on a device. A physical iPhone, or one under Screen Time, covers all of them.</li>
+</ul>
+
+<footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns proven by shipped products, audited against each skill's anti-pattern list.</footer>
+
+</body>
+</html>
